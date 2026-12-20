@@ -1,0 +1,392 @@
+name: "AtlasSeal macOS Build & Verify"
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: atlas-seal-macos-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-macos:
+    name: Build & Verify macOS DMGs (arm64 + x64, 5/5 Fuses, Step 0, E2E & ULMO)
+    runs-on: macos-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          cache: 'npm'
+
+      - name: Read & verify package version
+        id: meta
+        shell: bash
+        run: |
+          set -euo pipefail
+          node -e '
+            const fs = require("node:fs");
+            const rootVersion = String(require("./package.json").version || "").trim();
+            const desktopVersion = String(require("./apps/desktop/package.json").version || "").trim();
+            if (!/^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/.test(desktopVersion)) {
+              throw new Error(`Invalid package version format: ${desktopVersion}`);
+            }
+            if (rootVersion !== desktopVersion) {
+              throw new Error(`Root package.json (${rootVersion}) does not match apps/desktop/package.json (${desktopVersion})`);
+            }
+            fs.appendFileSync(process.env.GITHUB_OUTPUT, `version=${desktopVersion}\n`);
+            console.log(`Verified version=${desktopVersion}`);
+          '
+
+      - name: Install workspace dependencies
+        run: npm ci
+
+      - name: Run L1 verification gates (guards, typecheck, unit tests)
+        run: npm run verify:l1
+
+      - name: Build shared Web & Desktop bundles
+        run: |
+          npm run build:web
+          npm run build:desktop
+
+      - name: Package macOS arm64 + x64 bundles & DMGs (5/5 Fuses + ad-hoc signing)
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: npm --workspace apps/desktop run dist:mac
+
+      - name: Verify strict codesign, entitlements, .lproj pruning & 5/5 Electron Fuses (arm64 + x64)
+        shell: bash
+        run: |
+          set -euo pipefail
+          for BUNDLE in "apps/desktop/release/mac-arm64/AtlasSeal.app" "apps/desktop/release/mac/AtlasSeal.app"; do
+            if [ ! -d "$BUNDLE" ]; then
+              echo "::error::Expected packaged macOS bundle missing: ${BUNDLE}" >&2
+              exit 1
+            fi
+            codesign --verify --deep --strict --verbose=2 "$BUNDLE"
+            codesign -d --entitlements - --xml "$BUNDLE" | grep -q "com.apple.security.cs.allow-jit"
+            codesign -d --entitlements - --xml "$BUNDLE" | grep -q "com.apple.security.device.camera"
+            codesign -d --entitlements - --xml "$BUNDLE" | grep -q "com.apple.security.network.server"
+
+            LPROJ_DIR="${BUNDLE}/Contents/Frameworks/Electron Framework.framework/Versions/A/Resources"
+            LPROJ_LIST="$(find "$LPROJ_DIR" -maxdepth 1 -type d -name '*.lproj' -exec basename {} \; | sort)"
+            echo "[verify-lproj] ${BUNDLE}: $(echo "$LPROJ_LIST" | tr '\n' ' ')"
+            if ! printf '%s\n' "$LPROJ_LIST" | grep -qx "en.lproj" || ! printf '%s\n' "$LPROJ_LIST" | grep -qx "zh_CN.lproj"; then
+              echo "::error::Required en.lproj / zh_CN.lproj missing in ${LPROJ_DIR}" >&2
+              exit 1
+            fi
+            BAD_LPROJ="$(printf '%s\n' "$LPROJ_LIST" | grep -Ev '^(en|zh_CN|Base)\.lproj$' || true)"
+            if [ -n "$BAD_LPROJ" ]; then
+              echo "::error::Unexpected unpruned .lproj directories in ${LPROJ_DIR}: ${BAD_LPROJ}" >&2
+              exit 1
+            fi
+          done
+
+          node --input-type=module -e '
+            import { getCurrentFuseWire, FuseV1Options } from "@electron/fuses";
+            const expected = {
+              RunAsNode: false,
+              EnableCookieEncryption: true,
+              EnableNodeOptionsEnvironmentVariable: false,
+              EnableNodeCliInspectArguments: false,
+              OnlyLoadAppFromAsar: true
+            };
+            for (const bundle of [
+              "apps/desktop/release/mac-arm64/AtlasSeal.app",
+              "apps/desktop/release/mac/AtlasSeal.app"
+            ]) {
+              const wire = await getCurrentFuseWire(bundle);
+              for (const [k, v] of Object.entries(expected)) {
+                const actual = wire[FuseV1Options[k]];
+                const want = v ? 49 : 48;
+                if (actual !== want) {
+                  throw new Error(`Fuse mismatch on ${bundle}: ${k} expected ${want}, got ${actual}`);
+                }
+              }
+              console.log(`[verify-fuses] PASS 5/5 fuses verified on ${bundle}`);
+            }
+          '
+
+      - name: Run native macOS arm64 packaged Step 0 probe
+        run: node apps/desktop/scripts/run-step0-probe.cjs
+
+      - name: Run Playwright Desktop E2E on macOS
+        run: npm run test:e2e:desktop
+
+      - name: Optimize DMGs with ULMO LZMA, verify integrity & mount check (arm64 + x64)
+        shell: bash
+        env:
+          PKG_VERSION: ${{ steps.meta.outputs.version }}
+        run: |
+          set -euo pipefail
+          STATS_TMP="${RUNNER_TEMP}/dmg-stats.jsonl"
+          rm -f "$STATS_TMP"
+
+          for ARCH in arm64 x64; do
+            DMG="apps/desktop/release/AtlasSeal-${PKG_VERSION}-${ARCH}.dmg"
+            if [ ! -f "$DMG" ]; then
+              echo "::error::Expected DMG missing: ${DMG}" >&2
+              exit 1
+            fi
+            ORIG_BYTES="$(stat -f%z "$DMG")"
+            TMP_ULMO="${RUNNER_TEMP}/AtlasSeal-${PKG_VERSION}-${ARCH}-ulmo.dmg"
+            rm -f "$TMP_ULMO"
+
+            hdiutil convert "$DMG" -format ULMO -o "$TMP_ULMO"
+            hdiutil verify "$TMP_ULMO"
+            ULMO_BYTES="$(stat -f%z "$TMP_ULMO")"
+
+            if [ "$ULMO_BYTES" -lt "$ORIG_BYTES" ]; then
+              mv -f "$TMP_ULMO" "$DMG"
+              FINAL_FORMAT="ULMO"
+              FINAL_BYTES="$ULMO_BYTES"
+            else
+              rm -f "$TMP_ULMO"
+              FINAL_FORMAT="ULFO"
+              FINAL_BYTES="$ORIG_BYTES"
+            fi
+
+            hdiutil verify "$DMG"
+            MNT="${RUNNER_TEMP}/mnt-atlas-${ARCH}"
+            mkdir -p "$MNT"
+            hdiutil attach -nobrowse -readonly -mountpoint "$MNT" "$DMG"
+            MOUNT_OK=0
+            if [ -d "${MNT}/AtlasSeal.app" ] \
+              && [ -x "${MNT}/AtlasSeal.app/Contents/MacOS/AtlasSeal" ] \
+              && [ -f "${MNT}/AtlasSeal.app/Contents/Resources/icon.icns" ] \
+              && [ -f "${MNT}/AtlasSeal.app/Contents/Resources/app.asar" ]; then
+              codesign --verify --deep --strict "${MNT}/AtlasSeal.app"
+              MOUNT_OK=1
+            fi
+            hdiutil detach "$MNT" || hdiutil detach "$MNT" -force
+            rmdir "$MNT" 2>/dev/null || true
+            if [ "$MOUNT_OK" -ne 1 ]; then
+              echo "::error::Mounted DMG verification failed for ${DMG}" >&2
+              exit 1
+            fi
+
+            echo "[dmg-opt] ${ARCH}: format=${FINAL_FORMAT} orig=${ORIG_BYTES} B -> final=${FINAL_BYTES} B"
+            printf '{"arch":"%s","format":"%s","origBytes":%s,"finalBytes":%s}\n' \
+              "$ARCH" "$FINAL_FORMAT" "$ORIG_BYTES" "$FINAL_BYTES" >> "$STATS_TMP"
+          done
+
+      - name: Enforce Desktop output & macOS DMG/ASAR performance budgets
+        run: node scripts/check-perf-budgets.mjs --desktop-out --macos
+
+      - name: Measure native macOS cold-boot & RSS, emit macos-checksums.txt & macos-report.json
+        shell: bash
+        env:
+          PKG_VERSION: ${{ steps.meta.outputs.version }}
+          GITHUB_SHA: ${{ github.sha }}
+          CI_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          node -e '
+            const { spawn, spawnSync } = require("node:child_process");
+            const crypto = require("node:crypto");
+            const fs = require("node:fs");
+            const os = require("node:os");
+            const path = require("node:path");
+            const { performance } = require("node:perf_hooks");
+
+            const version = process.env.PKG_VERSION;
+            const relDir = path.resolve("apps/desktop/release");
+            const appBin = path.join(relDir, "mac-arm64", "AtlasSeal.app", "Contents", "MacOS", "AtlasSeal");
+            const asarPath = path.join(relDir, "mac-arm64", "AtlasSeal.app", "Contents", "Resources", "app.asar");
+
+            function median(arr) {
+              const s = [...arr].sort((a, b) => a - b);
+              const mid = Math.floor(s.length / 2);
+              return s.length % 2 === 1 ? s[mid] : Number(((s[mid - 1] + s[mid]) / 2).toFixed(2));
+            }
+
+            function getTreeSnapshot(rootPid) {
+              const out = spawnSync("ps", ["-eo", "pid=,ppid=,rss="], { encoding: "utf8" }).stdout || "";
+              const rows = out
+                .trim()
+                .split(/\r?\n/)
+                .filter(Boolean)
+                .map((line) => {
+                  const [pid, ppid, rss] = line.trim().split(/\s+/).map(Number);
+                  return { pid, ppid, rss };
+                })
+                .filter((r) => Number.isFinite(r.pid) && Number.isFinite(r.ppid) && Number.isFinite(r.rss));
+
+              const byParent = new Map();
+              const byPid = new Map();
+              for (const r of rows) {
+                byPid.set(r.pid, r);
+                if (!byParent.has(r.ppid)) byParent.set(r.ppid, []);
+                byParent.get(r.ppid).push(r.pid);
+              }
+              const visited = new Set();
+              const queue = [];
+              if (byPid.has(rootPid)) {
+                visited.add(rootPid);
+                queue.push(rootPid);
+              }
+              while (queue.length > 0) {
+                const cur = queue.shift();
+                for (const child of byParent.get(cur) || []) {
+                  if (!visited.has(child)) {
+                    visited.add(child);
+                    queue.push(child);
+                  }
+                }
+              }
+              let rssKib = 0;
+              for (const pid of visited) {
+                rssKib += (byPid.get(pid)?.rss || 0);
+              }
+              return { pids: [...visited], rssMb: Number((rssKib / 1024).toFixed(2)) };
+            }
+
+            async function measureRuns(runs = 3) {
+              const step0Samples = [];
+              const liveSamples = [];
+              for (let i = 0; i < runs; i += 1) {
+                const tmp = fs.mkdtempSync(path.join(os.tmpdir(), `atlas-mac-bench-${i + 1}-`));
+                try {
+                  // 1) Native cold-boot Step 0 timing
+                  const step0Out = path.join(tmp, "step0.json");
+                  const t0 = performance.now();
+                  const probe = spawnSync(appBin, [], {
+                    env: {
+                      ...process.env,
+                      APP_STEP0_PROBE: "1",
+                      APP_STEP0_OUT: step0Out,
+                      APP_USER_DATA_DIR: path.join(tmp, "step0-ud")
+                    },
+                    timeout: 60000,
+                    encoding: "utf8"
+                  });
+                  const coldBootMs = Number((performance.now() - t0).toFixed(2));
+                  if (probe.status !== 0 || !fs.existsSync(step0Out)) {
+                    throw new Error(`Cold-boot Step 0 run ${i + 1} failed (status=${probe.status}): ${probe.stderr || ""}`);
+                  }
+                  step0Samples.push(coldBootMs);
+
+                  // 2) Live GUI launch + settled process-tree RSS
+                  const child = spawn(appBin, [], {
+                    env: {
+                      ...process.env,
+                      APP_USER_DATA_DIR: path.join(tmp, "live-ud")
+                    },
+                    stdio: "ignore"
+                  });
+                  await new Promise((r) => setTimeout(r, 2500));
+                  const snap = getTreeSnapshot(child.pid);
+                  if (snap.pids.length === 0) {
+                    throw new Error(`Live macOS launch run ${i + 1} exited prematurely`);
+                  }
+                  try { process.kill(child.pid, "SIGTERM"); } catch {}
+                  const deadline = Date.now() + 6000;
+                  while (Date.now() < deadline && getTreeSnapshot(child.pid).pids.length > 0) {
+                    await new Promise((r) => setTimeout(r, 150));
+                  }
+                  const remaining = getTreeSnapshot(child.pid).pids;
+                  for (const pid of remaining) {
+                    try { process.kill(pid, "SIGKILL"); } catch {}
+                  }
+                  if (remaining.length > 0) {
+                    await new Promise((r) => setTimeout(r, 400));
+                  }
+                  const orphans = getTreeSnapshot(child.pid).pids.length;
+                  liveSamples.push({
+                    rssMb: snap.rssMb,
+                    processCount: snap.pids.length,
+                    orphans
+                  });
+                } finally {
+                  fs.rmSync(tmp, { recursive: true, force: true });
+                }
+              }
+              return {
+                runs,
+                medianColdBootMs: median(step0Samples),
+                coldBootSamplesMs: step0Samples,
+                medianRssMb: median(liveSamples.map((s) => s.rssMb)),
+                maxOrphans: Math.max(...liveSamples.map((s) => s.orphans)),
+                liveSamples
+              };
+            }
+
+            (async () => {
+              const perf = await measureRuns(3);
+              const statsPath = path.join(process.env.RUNNER_TEMP, "dmg-stats.jsonl");
+              const dmgStatsByArch = new Map();
+              if (fs.existsSync(statsPath)) {
+                for (const line of fs.readFileSync(statsPath, "utf8").trim().split(/\r?\n/).filter(Boolean)) {
+                  const row = JSON.parse(line);
+                  dmgStatsByArch.set(row.arch, row);
+                }
+              }
+
+              const artifacts = [];
+              const sumLines = [];
+              for (const arch of ["arm64", "x64"]) {
+                const name = `AtlasSeal-${version}-${arch}.dmg`;
+                const full = path.join(relDir, name);
+                const buf = fs.readFileSync(full);
+                const sha256 = crypto.createHash("sha256").update(buf).digest("hex");
+                const st = dmgStatsByArch.get(arch) || {};
+                artifacts.push({
+                  name,
+                  platform: `macos-${arch}`,
+                  arch,
+                  format: st.format || "ULFO",
+                  bytes: buf.length,
+                  mib: Number((buf.length / (1024 * 1024)).toFixed(2)),
+                  sha256
+                });
+                sumLines.push(`${sha256}  ${name}`);
+              }
+
+              fs.writeFileSync(path.join(relDir, "macos-checksums.txt"), sumLines.join("\n") + "\n", "utf8");
+              const report = {
+                schemaVersion: 2,
+                productId: "app.atlasseal.desktop",
+                appName: "AtlasSeal",
+                version,
+                commit: process.env.GITHUB_SHA,
+                ciRunUrl: process.env.CI_RUN_URL,
+                builtAt: new Date().toISOString(),
+                runnerArch: process.arch,
+                signingStatus: "ad-hoc-entitlements-verified",
+                fusesLocked: true,
+                asarBytes: fs.statSync(asarPath).size,
+                packagedSmoke: "passed",
+                desktopE2e: "passed",
+                performance: perf,
+                artifacts
+              };
+              fs.writeFileSync(path.join(relDir, "macos-report.json"), JSON.stringify(report, null, 2) + "\n", "utf8");
+              console.log(JSON.stringify(report, null, 2));
+            })().catch((err) => {
+              console.error(err);
+              process.exit(1);
+            });
+          '
+          (cd apps/desktop/release && shasum -a 256 -c macos-checksums.txt)
+
+      - name: Upload macOS Build Artifacts
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: atlas-seal-macos-build
+          compression-level: 0
+          if-no-files-found: error
+          path: |
+            apps/desktop/release/AtlasSeal-${{ steps.meta.outputs.version }}-arm64.dmg
+            apps/desktop/release/AtlasSeal-${{ steps.meta.outputs.version }}-x64.dmg
+            apps/desktop/release/macos-checksums.txt
+            apps/desktop/release/macos-report.json
+          retention-days: 14

@@ -10,13 +10,16 @@ import type {
 import type { LanSyncDirection, LanSyncSessionInfo } from '@atlas-seal/sync'
 import { defaultResolveAssetUrl, type PlatformBridge } from '@atlas-seal/ui'
 
+export type DesktopPlatform = 'windows' | 'macos'
+
 export interface DesktopSystemInfo {
-  platform: 'windows'
+  platform: DesktopPlatform
   deviceName: string
   appVersion: string
 }
 
 export interface AtlasDesktopApi {
+  platform: DesktopPlatform
   load: () => Promise<DataStoreLoadResult>
   save: (snapshot: AtlasSealSnapshot, options?: DataStoreSaveOptions) => Promise<DataStoreSaveResult>
   putMedia: (id: string, blob: MediaBlobRecord) => Promise<void>
@@ -79,7 +82,7 @@ export function createDesktopDataStore(): AtlasSealDataStore {
 
 export function createDesktopPlatformBridge(deviceName = 'AtlasSeal Desktop'): PlatformBridge {
   return {
-    platform: 'windows',
+    platform: getApi().platform,
     deviceName,
     resolveAssetUrl: defaultResolveAssetUrl,
     readAssetBytes: (relPath) => getApi().readBundledAsset(relPath),

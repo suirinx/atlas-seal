@@ -6,11 +6,11 @@
 
 ### 以星辰为经纬，以篆印封存每一次抵达<br/>Charted by stars, sealed by every arrival.
 
-**一款零云端、零账号、跨 Windows 与 Android 的私人旅行手账、护照印章馆与加密签证夹**<br/>
-**A quiet, local-first, zero-account travel archive, digital passport stampbook, and encrypted visa wallet for Windows & Android.**
+**一款零云端、零账号、跨 Windows、macOS 与 Android 的私人旅行手账、护照印章馆与加密签证夹**<br/>
+**A quiet, local-first, zero-account travel archive, digital passport stampbook, and encrypted visa wallet for Windows, macOS & Android.**
 
 [![Release](https://img.shields.io/github/v/release/suirinx/atlas-seal?style=flat-square&color=E5B95C&label=Release)](https://github.com/suirinx/atlas-seal/releases/latest)
-[![Platform](https://img.shields.io/badge/Platform-Windows%20.exe%20%7C%20Android%20.apk%20%7C%20Web-1B2A4A?style=flat-square)](#-快速下载与跨端同步--download--cross-device-sync)
+[![Platform](https://img.shields.io/badge/Platform-Windows%20.exe%20%7C%20macOS%20.dmg%20%7C%20Android%20.apk%20%7C%20Web-1B2A4A?style=flat-square)](#-快速下载与跨端同步--download--cross-device-sync)
 [![Privacy](https://img.shields.io/badge/Local--First-Zero%20Cloud%20%7C%20Zero%20Tracking-2F8F6B?style=flat-square)](#-隐私与安全设计--privacy--security)
 [![Bilingual](https://img.shields.io/badge/Language-%E7%AE%80%E4%BD%93%E4%B8%AD%E6%96%87%20%2F%20English-8A5F18?style=flat-square)](#-核心体验--whats-inside)
 [![License](https://img.shields.io/badge/License-MIT-4A5568?style=flat-square)](LICENSE)
@@ -37,9 +37,9 @@
 Journeys scatter too easily — boarding passes buried in drawers, e-Visa PDFs lost inside email threads, and unforgettable coordinates forgotten in camera rolls.
 
 **AtlasSeal (星篆)** is crafted to be a calm, enduring **personal travel keepsake** that belongs strictly to you:
-- **Zero cloud, zero accounts, zero tracking** — every footprint, stamp, passport page, and encrypted visa document lives locally on your own Windows PC and Android phone.
+- **Zero cloud, zero accounts, zero tracking** — every footprint, stamp, passport page, and encrypted visa document lives locally on your own Windows PC, Mac, and Android phone.
 - **Tactile & poetic** — illuminate a 3D nocturnal star-globe, press cinnabar provincial seals into a borderless travel passport, archive original e-Visa PDFs/images behind AES-256-GCM encryption, and unseal a travel blind box anywhere on Earth.
-- **Effortless Windows ↔ Android sync** — move your entire archive via self-contained `.sealpack` bundles or ephemeral same-Wi-Fi QR direct transfer, always protected by a side-by-side overwrite diff confirmation modal and automatic pre-import rollback.
+- **Effortless Windows ↔ macOS ↔ Android sync** — move your entire archive via self-contained `.sealpack` bundles or ephemeral same-Wi-Fi QR direct transfer, always protected by a side-by-side overwrite diff confirmation modal and automatic pre-import rollback.
 
 ---
 
@@ -96,16 +96,28 @@ Journeys scatter too easily — boarding passes buried in drawers, e-Visa PDFs l
 
 ## 📦 快速下载与跨端同步 · Download & Cross-Device Sync
 
-前往 **[Releases 页面](https://github.com/suirinx/atlas-seal/releases/latest)** 获取最新双端成品：
+前往 **[Releases 页面](https://github.com/suirinx/atlas-seal/releases/latest)** 获取最新多端成品：
 
 | 平台 / Platform | 安装包 / Artifact | 说明 / Notes |
 | :--- | :--- | :--- |
 | **Windows (安装版)** | `AtlasSeal-Setup-1.0.0.exe` | x64 NSIS 向导安装包，锁定全部 5/5 Electron Fuses |
 | **Windows (便携版)** | `AtlasSeal-1.0.0-portable.exe` | 免安装单文件便携版，解压即用 |
+| **macOS (Apple Silicon)** | `AtlasSeal-1.0.0-arm64.dmg` | Apple Silicon (M1–M4) 原生包，Metal GPU 加速，锁定 5/5 Electron Fuses |
+| **macOS (Intel)** | `AtlasSeal-1.0.0-x64.dmg` | Intel Mac 原生包，锁定 5/5 Electron Fuses |
 | **Android** | `AtlasSeal-1.0.0-release.apk` | Android 正式 RSA-4096 v2+v3 签名包，R8 裁剪，16 KB 页对齐 |
 | **完整性校验** | `SHA256SUMS.txt` · `receipt.json` | 全产物 SHA-256 校验与机器可验证构建回执 |
 
-> **双端覆盖同步流程 / Windows ↔ Android Sync**
+> **macOS 首次安装放行指南 / macOS First-Launch Guide**
+>
+> 星篆是零成本（`$0`）纯开源项目，macOS 安装包采用透明的 GitHub Actions 原生构建与严格 Ad-Hoc 签名，未购买付费 Apple Developer ID 商业公证证书。打开 `.dmg` 并将 `AtlasSeal.app` 拖入「应用程序 / Applications」后，如系统提示“已损坏”或“无法验证开发者”，先按 `SHA256SUMS.txt` 校验哈希，然后在终端执行一行命令清除下载隔离标记即可正常启动：
+>
+> ```bash
+> xattr -cr /Applications/AtlasSeal.app
+> ```
+>
+> *AtlasSeal is a `$0` open-source community release built natively on GitHub Actions with strict ad-hoc signing (without paid Apple Developer notarization). After verifying `SHA256SUMS.txt` and dragging `AtlasSeal.app` into `/Applications`, run the one-line command above once to clear macOS Gatekeeper quarantine.*
+
+> **跨端覆盖同步流程 / Windows ↔ macOS ↔ Android Sync**
 > 1. 在任意一端打开 **同步中心 / Sync Center**，导出 `.sealpack`（可选 AES-256-GCM 加密口令）或点击 **同 Wi-Fi 扫码直传**；
 > 2. 在另一端导入文件或扫码，系统会弹出**并排覆盖差异确认窗**，明确列出双方足迹、印章、签证、照片及源文件的增减对比；
 > 3. 确认前系统会自动保存一份本地 `pre-import` 回滚快照，万一导入错误可一键完整还原。
@@ -133,7 +145,7 @@ packages/
 └── ui/          # Shared React 19 + Nocturne Gold / Parchment Ledger UI components & lazy-loaded feature views
 apps/
 ├── web/         # Vite 8 Web & Capacitor SPA shell + bundled offline assets + Playwright/axe-core WCAG AA E2E
-├── desktop/     # Hardened Electron 45 Windows shell (node:sqlite WAL, LAN server, offline OCR worker, 5/5 Fuses)
+├── desktop/     # Hardened Electron 45 Windows & macOS shell (node:sqlite WAL, LAN server, offline OCR worker, 5/5 Fuses)
 └── mobile/      # Capacitor 8 Android shell (compileSdk 36, Edge-to-Edge, R8, on-demand GPS, 16 KB aligned)
 ```
 

@@ -159,13 +159,17 @@ export function AppShell({ children }: AppShellProps) {
                 ? locale === 'zh-CN'
                   ? 'Windows 桌面端'
                   : 'Windows Desktop'
-                : bridge.platform === 'android'
+                : bridge.platform === 'macos'
                   ? locale === 'zh-CN'
-                    ? 'Android 移动端'
-                    : 'Android Mobile'
-                  : locale === 'zh-CN'
-                    ? '本地旅行档案'
-                    : 'Local Archive'}
+                    ? 'macOS 桌面端'
+                    : 'macOS Desktop'
+                  : bridge.platform === 'android'
+                    ? locale === 'zh-CN'
+                      ? 'Android 移动端'
+                      : 'Android Mobile'
+                    : locale === 'zh-CN'
+                      ? '本地旅行档案'
+                      : 'Local Archive'}
             </span>
           </div>
         </div>

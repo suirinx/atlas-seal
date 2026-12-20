@@ -253,8 +253,8 @@ export function LanSyncModal({
       setStatusError(
         tr(
           locale,
-          '当前浏览器预览环境不支持直接访问局域网设备，请在 Android 客户端或 Windows 桌面端使用。',
-          'Browser preview cannot directly connect to a local LAN transfer server. Use the Android app or Windows desktop app.'
+          '当前浏览器预览环境不支持直接访问局域网设备，请在 Android、Windows 或 macOS 客户端使用。',
+          'Browser preview cannot directly connect to a local LAN transfer server. Use the Android, Windows, or macOS app.'
         )
       )
       return

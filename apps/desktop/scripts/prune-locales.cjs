@@ -1,9 +1,12 @@
 'use strict'
 
+const { execFileSync } = require('node:child_process')
 const fs = require('node:fs')
 const path = require('node:path')
 
 const KEEP_LOCALE_PAKS = new Set(['zh-CN.pak', 'en-US.pak'])
+const KEEP_MAC_LPROJ_DIRS = new Set(['en.lproj', 'zh_CN.lproj', 'Base.lproj'])
+const REQUIRED_MAC_LPROJ_DIRS = new Set(['en.lproj', 'zh_CN.lproj'])
 
 /**
  * Confirmed non-imported Windows WebGPU / Vulkan SwiftShader runtime files safe to prune:
@@ -87,6 +90,81 @@ function pruneLocales(appOutDir) {
   console.log(
     `[prune-locales] Removed ${removedCount} unused locale packs (${savedMiB} MiB saved); kept: ${keptFiles.sort().join(', ')}`
   )
+}
+
+function measureDirBytes(dirPath) {
+  let total = 0
+  for (const entry of fs.readdirSync(dirPath, { withFileTypes: true })) {
+    const full = path.join(dirPath, entry.name)
+    if (entry.isDirectory()) {
+      total += measureDirBytes(full)
+    } else if (entry.isFile()) {
+      total += fs.statSync(full).size
+    }
+  }
+  return total
+}
+
+function pruneMacLprojLocales(appOutDirOrBundle, productFilename = 'AtlasSeal') {
+  let appBundlePath = appOutDirOrBundle
+  if (!appBundlePath.endsWith('.app')) {
+    const candidate = path.join(appOutDirOrBundle, `${productFilename}.app`)
+    if (fs.existsSync(candidate)) {
+      appBundlePath = candidate
+    } else if (fs.existsSync(appOutDirOrBundle)) {
+      const foundApp = fs
+        .readdirSync(appOutDirOrBundle, { withFileTypes: true })
+        .find((d) => d.isDirectory() && d.name.endsWith('.app'))
+      if (foundApp) {
+        appBundlePath = path.join(appOutDirOrBundle, foundApp.name)
+      }
+    }
+  }
+
+  const resourcesDir = path.join(
+    appBundlePath,
+    'Contents',
+    'Frameworks',
+    'Electron Framework.framework',
+    'Versions',
+    'A',
+    'Resources'
+  )
+  if (!fs.existsSync(resourcesDir)) {
+    console.log(`[prune-locales] Skipped macOS .lproj prune: resources directory not found (${resourcesDir})`)
+    return { removedCount: 0, removedBytes: 0, keptDirs: [] }
+  }
+
+  const entries = fs.readdirSync(resourcesDir, { withFileTypes: true })
+  let removedCount = 0
+  let removedBytes = 0
+  const keptDirs = []
+
+  for (const entry of entries) {
+    if (!entry.isDirectory() || !entry.name.endsWith('.lproj')) {
+      continue
+    }
+    const fullPath = path.join(resourcesDir, entry.name)
+    if (KEEP_MAC_LPROJ_DIRS.has(entry.name)) {
+      keptDirs.push(entry.name)
+      continue
+    }
+    removedBytes += measureDirBytes(fullPath)
+    fs.rmSync(fullPath, { recursive: true, force: true })
+    removedCount += 1
+  }
+
+  for (const required of REQUIRED_MAC_LPROJ_DIRS) {
+    if (!keptDirs.includes(required)) {
+      throw new Error(`[prune-locales] Expected macOS locale directory missing after prune: ${required}`)
+    }
+  }
+
+  const savedMiB = (removedBytes / (1024 * 1024)).toFixed(2)
+  console.log(
+    `[prune-locales] Removed ${removedCount} unused macOS .lproj dir(s) (${savedMiB} MiB saved); kept: ${keptDirs.sort().join(', ')}`
+  )
+  return { removedCount, removedBytes, keptDirs: keptDirs.sort() }
 }
 
 function pruneUnusedRuntimeFiles(appOutDir, platform) {
@@ -174,7 +252,7 @@ async function applyElectronFuses(context) {
   const platform = context.electronPlatformName || process.platform
   const fuseConfig = {
     version: FuseVersion.V1,
-    resetAdHocDarwinSignature: platform === 'darwin' && context.arch === 3
+    resetAdHocDarwinSignature: platform === 'darwin'
   }
   for (const [name, value] of Object.entries(DESIRED_FUSES)) {
     fuseConfig[FuseV1Options[name]] = value
@@ -201,6 +279,22 @@ async function applyElectronFuses(context) {
       .map(([name, value]) => `${name}=${value}`)
       .join(', ')}`
   )
+
+  if (platform === 'darwin' && process.platform === 'darwin' && !process.env.CSC_LINK) {
+    const entitlementsPath = path.resolve(__dirname, '..', 'build', 'entitlements.mac.plist')
+    if (!fs.existsSync(entitlementsPath)) {
+      throw new Error(`[codesign] macOS entitlements plist not found: ${entitlementsPath}`)
+    }
+    execFileSync(
+      'codesign',
+      ['--force', '--deep', '--sign', '-', '--entitlements', entitlementsPath, binaryPath],
+      { stdio: 'inherit' }
+    )
+    execFileSync('codesign', ['--verify', '--deep', '--strict', binaryPath], { stdio: 'inherit' })
+    console.log(
+      `[codesign] Applied & strictly verified ad-hoc signature with entitlements on ${path.basename(binaryPath)}`
+    )
+  }
 }
 
 module.exports = async function afterPack(context) {
@@ -210,14 +304,23 @@ module.exports = async function afterPack(context) {
   }
 
   const platform = context.electronPlatformName || process.platform
-  pruneLocales(appOutDir)
-  pruneUnusedRuntimeFiles(appOutDir, platform)
+  if (platform === 'darwin' || platform === 'mas') {
+    const appInfo = (context.packager && context.packager.appInfo) || {}
+    pruneMacLprojLocales(appOutDir, appInfo.productFilename || 'AtlasSeal')
+  } else {
+    pruneLocales(appOutDir)
+    pruneUnusedRuntimeFiles(appOutDir, platform)
+  }
   await applyElectronFuses(context)
 }
 
 module.exports.KEEP_LOCALE_PAKS = KEEP_LOCALE_PAKS
+module.exports.KEEP_MAC_LPROJ_DIRS = KEEP_MAC_LPROJ_DIRS
+module.exports.REQUIRED_MAC_LPROJ_DIRS = REQUIRED_MAC_LPROJ_DIRS
 module.exports.PRUNE_WIN32_RUNTIME_FILES = PRUNE_WIN32_RUNTIME_FILES
 module.exports.PROTECTED_WIN32_RUNTIME_FILES = PROTECTED_WIN32_RUNTIME_FILES
 module.exports.DESIRED_FUSES = DESIRED_FUSES
+module.exports.pruneLocales = pruneLocales
+module.exports.pruneMacLprojLocales = pruneMacLprojLocales
 module.exports.pruneUnusedRuntimeFiles = pruneUnusedRuntimeFiles
 module.exports.resolveElectronBinaryPath = resolveElectronBinaryPath

@@ -10,6 +10,8 @@
     "build": "electron-vite build",
     "pack:dir": "npm run build && electron-builder --win --dir --config electron-builder.yml",
     "dist:win": "npm run build && electron-builder --win --config electron-builder.yml",
+    "pack:mac:dir": "electron-vite build && electron-builder --mac --dir --arm64 --publish never",
+    "dist:mac": "electron-vite build && electron-builder --mac dmg --arm64 --x64 --publish never",
     "smoke:packaged": "node scripts/run-step0-probe.cjs",
     "test:e2e": "playwright test --config playwright.config.ts"
   },

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Config-driven multi-platform icon asset verifier (Windows ICO/PNG + Android Adaptive/Mipmaps).
+ * Config-driven multi-platform icon asset verifier (Windows ICO/PNG + macOS ICNS + Android Adaptive/Mipmaps).
  * Zero external dependencies.
  *
  * Usage:
@@ -12,6 +12,18 @@ import os from 'node:os'
 import path from 'node:path'
 
 const REQUIRED_ICO_SIZES = [16, 24, 32, 48, 64, 128, 256]
+const REQUIRED_ICNS_CHUNKS = ['ic07', 'ic08', 'ic09', 'ic10']
+const ICNS_PNG_CHUNK_SIZES = {
+  ic11: 32,
+  ic12: 64,
+  ic07: 128,
+  ic13: 256,
+  ic08: 256,
+  ic14: 512,
+  ic09: 512,
+  ic10: 1024
+}
+const ICNS_MAGIC = Buffer.from('icns', 'ascii')
 const EXPECTED_MIPMAPS = [
   { dir: 'mipmap-mdpi', size: 48 },
   { dir: 'mipmap-hdpi', size: 72 },
@@ -240,6 +252,66 @@ export function verifyDesktopIcons(resourcesDir, errors) {
       }
     }
   }
+
+  const icnsPath = path.join(resourcesDir, 'icon.icns')
+  if (!fs.existsSync(icnsPath)) {
+    errors.push(`Missing macOS ICNS icon: ${icnsPath}`)
+  } else {
+    verifyIcnsBuffer(fs.readFileSync(icnsPath), 'resources/icon.icns', errors)
+  }
+}
+
+export function verifyIcnsBuffer(buf, label, errors) {
+  if (buf.length < 16 || !buf.subarray(0, 4).equals(ICNS_MAGIC)) {
+    errors.push(`${label}: invalid ICNS magic header`)
+    return
+  }
+  const declaredLen = buf.readUInt32BE(4)
+  if (declaredLen !== buf.length) {
+    errors.push(`${label}: header length (${declaredLen}) does not match file size (${buf.length})`)
+    return
+  }
+
+  const foundChunks = new Set()
+  let off = 8
+  while (off + 8 <= buf.length) {
+    const chunkType = buf.subarray(off, off + 4).toString('ascii')
+    const chunkLen = buf.readUInt32BE(off + 4)
+    if (chunkLen < 8 || off + chunkLen > buf.length) {
+      errors.push(`${label}: truncated or invalid chunk '${chunkType}' (len=${chunkLen} at offset=${off})`)
+      break
+    }
+    foundChunks.add(chunkType)
+    const expectedDim = ICNS_PNG_CHUNK_SIZES[chunkType]
+    if (expectedDim) {
+      const payload = buf.subarray(off + 8, off + chunkLen)
+      const hdr = parsePngHeader(payload, `${label}[${chunkType}]`, errors)
+      if (hdr) {
+        if (hdr.width !== expectedDim || hdr.height !== expectedDim) {
+          errors.push(
+            `${label}[${chunkType}] expected ${expectedDim}x${expectedDim} PNG, got ${hdr.width}x${hdr.height}`
+          )
+        }
+        if (hdr.colorType !== 6 || hdr.bitDepth !== 8) {
+          errors.push(
+            `${label}[${chunkType}] PNG must be 8-bit RGBA (got colorType=${hdr.colorType}, bitDepth=${hdr.bitDepth})`
+          )
+        }
+      }
+    }
+    off += chunkLen
+  }
+
+  if (off !== buf.length) {
+    errors.push(`${label}: trailing bytes after last ICNS chunk (offset=${off}, length=${buf.length})`)
+  }
+
+  const missingChunks = REQUIRED_ICNS_CHUNKS.filter((c) => !foundChunks.has(c))
+  if (missingChunks.length > 0) {
+    errors.push(
+      `${label}: missing required PNG chunk(s): [${missingChunks.join(', ')}] (found: [${[...foundChunks].sort().join(', ')}])`
+    )
+  }
 }
 
 export function verifyAndroidIcons(resDir, errors, { requireMonochrome = false } = {}) {
@@ -333,16 +405,51 @@ function runSelfTest() {
       throw new Error('computePathDataBounds self-test failed')
     }
 
-    // Test invalid ICO rejection
+    // Test invalid ICO & ICNS rejection
     const badRes = path.join(tmp, 'desktop', 'resources')
     fs.mkdirSync(badRes, { recursive: true })
     fs.writeFileSync(path.join(badRes, 'icon.ico'), Buffer.from('not-an-ico'))
+    fs.writeFileSync(path.join(badRes, 'icon.icns'), Buffer.from('not-an-icns'))
     const errs = []
     verifyDesktopIcons(badRes, errs)
     if (errs.length === 0) {
-      throw new Error('verifyDesktopIcons failed to reject invalid ICO')
+      throw new Error('verifyDesktopIcons failed to reject invalid ICO/ICNS')
     }
-    console.log('[verify-icons] SELF-TEST PASS (safe-zone math + invalid ICO rejection verified).')
+    if (!errs.some((e) => e.includes('icon.icns'))) {
+      throw new Error('verifyDesktopIcons failed to reject invalid ICNS')
+    }
+
+    // Test valid synthetic ICNS acceptance
+    const makeFakePng = (dim) => {
+      const b = Buffer.alloc(33)
+      PNG_SIG.copy(b, 0)
+      b.writeUInt32BE(13, 8)
+      b.write('IHDR', 12, 'ascii')
+      b.writeUInt32BE(dim, 16)
+      b.writeUInt32BE(dim, 20)
+      b[24] = 8
+      b[25] = 6
+      return b
+    }
+    const icnsParts = []
+    for (const chunkType of REQUIRED_ICNS_CHUNKS) {
+      const png = makeFakePng(ICNS_PNG_CHUNK_SIZES[chunkType])
+      const hdr = Buffer.alloc(8)
+      hdr.write(chunkType, 0, 'ascii')
+      hdr.writeUInt32BE(8 + png.length, 4)
+      icnsParts.push(hdr, png)
+    }
+    const body = Buffer.concat(icnsParts)
+    const fileHdr = Buffer.alloc(8)
+    fileHdr.write('icns', 0, 'ascii')
+    fileHdr.writeUInt32BE(8 + body.length, 4)
+    const goodIcnsErrs = []
+    verifyIcnsBuffer(Buffer.concat([fileHdr, body]), 'synthetic.icns', goodIcnsErrs)
+    if (goodIcnsErrs.length > 0) {
+      throw new Error(`verifyIcnsBuffer rejected valid synthetic ICNS: ${goodIcnsErrs.join('; ')}`)
+    }
+
+    console.log('[verify-icons] SELF-TEST PASS (safe-zone math + ICO & ICNS validation verified).')
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true })
   }

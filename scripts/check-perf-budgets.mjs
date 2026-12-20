@@ -3,10 +3,10 @@
  * AtlasSeal Zero-Dependency Performance & Artifact Size Budget Guard.
  *
  * Enforces strict regression ceilings across Web, Desktop build output,
- * Packaged Windows installers/ASAR, and Android R8 Release APK.
+ * Packaged Windows installers/ASAR, Packaged macOS DMGs/ASAR, and Android R8 Release APK.
  *
  * Usage:
- *   node scripts/check-perf-budgets.mjs [--web] [--desktop-out] [--desktop-packaged] [--android] [--all] [--json]
+ *   node scripts/check-perf-budgets.mjs [--web] [--desktop-out] [--desktop-packaged] [--macos] [--android] [--all] [--json]
  *   node scripts/check-perf-budgets.mjs --apk <path/to/app-release.apk> --android
  *   node scripts/check-perf-budgets.mjs --self-test
  */
@@ -39,6 +39,11 @@ export const BUDGETS = {
     asarBytes: 17.5 * MIB,
     setupExeBytes: 118.0 * MIB,
     portableExeBytes: 109.0 * MIB
+  },
+  macos: {
+    asarBytes: 17.5 * MIB,
+    arm64DmgBytes: 118.0 * MIB,
+    x64DmgBytes: 122.0 * MIB
   },
   android: {
     apkBytes: 19.5 * MIB,
@@ -500,6 +505,60 @@ export function checkDesktopPackagedBudget(rootDir) {
   return checks
 }
 
+export function checkMacosBudget(rootDir) {
+  const scope = 'macos'
+  const checks = []
+  const desktopPkgPath = path.join(rootDir, 'apps', 'desktop', 'package.json')
+  if (!fs.existsSync(desktopPkgPath)) {
+    checks.push(makeCheck(scope, 'desktop-pkg', 'apps/desktop/package.json', false, 'MISSING', 'present', desktopPkgPath))
+    return checks
+  }
+  const version = JSON.parse(fs.readFileSync(desktopPkgPath, 'utf8')).version
+  const releaseDir = path.join(rootDir, 'apps', 'desktop', 'release')
+
+  const targets = [
+    {
+      id: 'macos-app-asar',
+      label: 'Packaged macOS app.asar (arm64)',
+      filePath: path.join(releaseDir, 'mac-arm64', 'AtlasSeal.app', 'Contents', 'Resources', 'app.asar'),
+      maxBytes: BUDGETS.macos.asarBytes
+    },
+    {
+      id: 'macos-arm64-dmg',
+      label: `macOS Apple Silicon DMG (AtlasSeal-${version}-arm64.dmg)`,
+      filePath: path.join(releaseDir, `AtlasSeal-${version}-arm64.dmg`),
+      maxBytes: BUDGETS.macos.arm64DmgBytes
+    },
+    {
+      id: 'macos-x64-dmg',
+      label: `macOS Intel DMG (AtlasSeal-${version}-x64.dmg)`,
+      filePath: path.join(releaseDir, `AtlasSeal-${version}-x64.dmg`),
+      maxBytes: BUDGETS.macos.x64DmgBytes
+    }
+  ]
+
+  for (const t of targets) {
+    if (!fs.existsSync(t.filePath)) {
+      checks.push(makeCheck(scope, t.id, t.label, false, 'MISSING', `<= ${formatBytes(t.maxBytes)}`, t.filePath))
+    } else {
+      const size = fs.statSync(t.filePath).size
+      checks.push(
+        makeCheck(
+          scope,
+          t.id,
+          t.label,
+          size <= t.maxBytes,
+          formatBytes(size),
+          `<= ${formatBytes(t.maxBytes)}`,
+          `${size} B`
+        )
+      )
+    }
+  }
+
+  return checks
+}
+
 export function checkAndroidBudget(rootDir, explicitApkPath = null) {
   const scope = 'android'
   const checks = []
@@ -657,6 +716,7 @@ export function runBudgetChecks({ rootDir, scopes, apkPath = null }) {
     if (s === 'web') allChecks.push(...checkWebBudget(rootDir))
     else if (s === 'desktop-out') allChecks.push(...checkDesktopOutBudget(rootDir))
     else if (s === 'desktop-packaged') allChecks.push(...checkDesktopPackagedBudget(rootDir))
+    else if (s === 'macos') allChecks.push(...checkMacosBudget(rootDir))
     else if (s === 'android') allChecks.push(...checkAndroidBudget(rootDir, apkPath))
   }
   const passed = allChecks.filter((c) => c.ok).length
@@ -793,6 +853,13 @@ function runSelfTest() {
     fs.writeFileSync(path.join(relDir, 'AtlasSeal-Setup-1.0.0.exe'), Buffer.alloc(1024))
     fs.writeFileSync(path.join(relDir, 'AtlasSeal-1.0.0-portable.exe'), Buffer.alloc(1024))
 
+    // 3b. Valid macOS-packaged fixture
+    const macAsarDir = path.join(relDir, 'mac-arm64', 'AtlasSeal.app', 'Contents', 'Resources')
+    fs.mkdirSync(macAsarDir, { recursive: true })
+    fs.writeFileSync(path.join(macAsarDir, 'app.asar'), Buffer.alloc(1024))
+    fs.writeFileSync(path.join(relDir, 'AtlasSeal-1.0.0-arm64.dmg'), Buffer.alloc(1024))
+    fs.writeFileSync(path.join(relDir, 'AtlasSeal-1.0.0-x64.dmg'), Buffer.alloc(1024))
+
     // 4. Valid Android APK fixture
     const apkDir = path.join(tmp, 'apps', 'mobile', 'android', 'app', 'build', 'outputs', 'apk', 'release')
     fs.mkdirSync(apkDir, { recursive: true })
@@ -805,10 +872,10 @@ function runSelfTest() {
     const apkPath = path.join(apkDir, 'app-release.apk')
     fs.writeFileSync(apkPath, createSyntheticZip(zipEntries))
 
-    // Assert ALL 4 pass on valid fixtures
+    // Assert ALL 5 scopes pass on valid fixtures
     const passAll = runBudgetChecks({
       rootDir: tmp,
-      scopes: ['web', 'desktop-out', 'desktop-packaged', 'android']
+      scopes: ['web', 'desktop-out', 'desktop-packaged', 'macos', 'android']
     })
     if (!passAll.ok) {
       const fails = passAll.checks.filter((c) => !c.ok).map((c) => `${c.scope}:${c.id} (${c.actualDisplay})`)
@@ -854,8 +921,21 @@ function runSelfTest() {
     const failDex = runBudgetChecks({ rootDir: tmp, scopes: ['android'] })
     if (failDex.ok) throw new Error('Expected Android classes.dex > 4.0 MiB to FAIL')
 
+    // Negative test 6: macOS arm64 DMG exceeds 118 MiB ceiling
+    const macArm64Dmg = path.join(relDir, 'AtlasSeal-1.0.0-arm64.dmg')
+    fs.truncateSync(macArm64Dmg, 119 * MIB)
+    const failMacDmg = runBudgetChecks({ rootDir: tmp, scopes: ['macos'] })
+    if (failMacDmg.ok) throw new Error('Expected macOS arm64 DMG > 118 MiB to FAIL')
+    fs.writeFileSync(macArm64Dmg, Buffer.alloc(1024))
+
+    // Negative test 7: macOS x64 DMG missing
+    const macX64Dmg = path.join(relDir, 'AtlasSeal-1.0.0-x64.dmg')
+    fs.rmSync(macX64Dmg)
+    const failMacMissing = runBudgetChecks({ rootDir: tmp, scopes: ['macos'] })
+    if (failMacMissing.ok) throw new Error('Expected missing macOS x64 DMG to FAIL')
+
     console.log(
-      `[check-perf-budgets] SELF-TEST PASS (${passAll.summary.passed}/${passAll.summary.total} positive checks passed; 6 negative regression checks rejected).`
+      `[check-perf-budgets] SELF-TEST PASS (${passAll.summary.passed}/${passAll.summary.total} positive checks passed; 8 negative regression checks rejected).`
     )
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true })
@@ -892,6 +972,7 @@ function main() {
     if (arg === '--web') scopes.push('web')
     else if (arg === '--desktop-out') scopes.push('desktop-out')
     else if (arg === '--desktop-packaged') scopes.push('desktop-packaged')
+    else if (arg === '--macos') scopes.push('macos')
     else if (arg === '--android') scopes.push('android')
     else if (arg === '--all') {
       scopes.push('web', 'desktop-out', 'desktop-packaged', 'android')

@@ -172,6 +172,239 @@ jobs:
             apps/desktop/release/receipt.json
           retention-days: 7
 
+  build-macos:
+    name: Package macOS DMGs (arm64 + x64, 5/5 Fuses), Perf Budgets, Step 0 & SLSA
+    needs: verify
+    runs-on: macos-latest
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+      channel: ${{ steps.verify_mac.outputs.channel }}
+      signing_status: ${{ steps.verify_mac.outputs.signing_status }}
+      asar_bytes: ${{ steps.verify_mac.outputs.asar_bytes }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          cache: 'npm'
+
+      - name: Read & verify version
+        id: meta
+        shell: bash
+        run: |
+          set -euo pipefail
+          node -e '
+            const fs = require("node:fs");
+            const rootVersion = String(require("./package.json").version || "").trim();
+            const version = String(require("./apps/desktop/package.json").version || "").trim();
+            if (!/^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/.test(version)) {
+              throw new Error(`Invalid package version format: ${version}`);
+            }
+            if (rootVersion !== version) {
+              throw new Error(`Root package.json (${rootVersion}) does not match apps/desktop/package.json (${version})`);
+            }
+            const ref = process.env.GITHUB_REF || "";
+            const refName = process.env.GITHUB_REF_NAME || "";
+            if (ref.startsWith("refs/tags/v") && refName !== `v${version}`) {
+              throw new Error(`Tag "${refName}" does not match apps/desktop/package.json version "v${version}"`);
+            }
+            fs.appendFileSync(process.env.GITHUB_OUTPUT, `version=${version}\n`);
+          '
+
+      - name: Install workspace dependencies
+        run: npm ci
+
+      - name: Build & Package macOS arm64 + x64 DMGs
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: |
+          npm run build:web
+          npm --workspace apps/desktop run dist:mac
+
+      - name: Verify strict codesign, entitlements & 5/5 Electron Fuses (arm64 + x64)
+        shell: bash
+        run: |
+          set -euo pipefail
+          for BUNDLE in "apps/desktop/release/mac-arm64/AtlasSeal.app" "apps/desktop/release/mac/AtlasSeal.app"; do
+            codesign --verify --deep --strict --verbose=2 "$BUNDLE"
+            codesign -d --entitlements - --xml "$BUNDLE" | grep -q "com.apple.security.cs.allow-jit"
+          done
+          node --input-type=module -e '
+            import { getCurrentFuseWire, FuseV1Options } from "@electron/fuses";
+            const expected = {
+              RunAsNode: false,
+              EnableCookieEncryption: true,
+              EnableNodeOptionsEnvironmentVariable: false,
+              EnableNodeCliInspectArguments: false,
+              OnlyLoadAppFromAsar: true
+            };
+            for (const bundle of [
+              "apps/desktop/release/mac-arm64/AtlasSeal.app",
+              "apps/desktop/release/mac/AtlasSeal.app"
+            ]) {
+              const wire = await getCurrentFuseWire(bundle);
+              for (const [k, v] of Object.entries(expected)) {
+                if (wire[FuseV1Options[k]] !== (v ? 49 : 48)) {
+                  throw new Error(`Fuse mismatch on ${bundle}: ${k}`);
+                }
+              }
+              console.log(`[verify-fuses] PASS 5/5 fuses verified on ${bundle}`);
+            }
+          '
+
+      - name: Run Fused Packaged Step 0 Smoke Probe (macOS arm64)
+        run: node apps/desktop/scripts/run-step0-probe.cjs
+
+      - name: Optimize DMGs with ULMO LZMA, verify integrity & mount check
+        shell: bash
+        env:
+          PKG_VERSION: ${{ steps.meta.outputs.version }}
+        run: |
+          set -euo pipefail
+          for ARCH in arm64 x64; do
+            DMG="apps/desktop/release/AtlasSeal-${PKG_VERSION}-${ARCH}.dmg"
+            ORIG_BYTES="$(stat -f%z "$DMG")"
+            TMP_ULMO="${RUNNER_TEMP}/AtlasSeal-${PKG_VERSION}-${ARCH}-ulmo.dmg"
+            rm -f "$TMP_ULMO"
+            hdiutil convert "$DMG" -format ULMO -o "$TMP_ULMO"
+            hdiutil verify "$TMP_ULMO"
+            ULMO_BYTES="$(stat -f%z "$TMP_ULMO")"
+            if [ "$ULMO_BYTES" -lt "$ORIG_BYTES" ]; then
+              mv -f "$TMP_ULMO" "$DMG"
+            else
+              rm -f "$TMP_ULMO"
+            fi
+            hdiutil verify "$DMG"
+            MNT="${RUNNER_TEMP}/mnt-rel-${ARCH}"
+            mkdir -p "$MNT"
+            hdiutil attach -nobrowse -readonly -mountpoint "$MNT" "$DMG"
+            MOUNT_OK=0
+            if [ -d "${MNT}/AtlasSeal.app" ] && [ -x "${MNT}/AtlasSeal.app/Contents/MacOS/AtlasSeal" ]; then
+              codesign --verify --deep --strict "${MNT}/AtlasSeal.app"
+              MOUNT_OK=1
+            fi
+            hdiutil detach "$MNT" || hdiutil detach "$MNT" -force
+            rmdir "$MNT" 2>/dev/null || true
+            if [ "$MOUNT_OK" -ne 1 ]; then
+              echo "::error::Mounted DMG verification failed for ${DMG}" >&2
+              exit 1
+            fi
+          done
+
+      - name: Enforce macOS DMG & ASAR Performance Budgets
+        run: node scripts/check-perf-budgets.mjs --desktop-out --macos
+
+      - name: Generate macOS SHA256SUMS.txt, receipt.json & Verify Release Identity
+        id: verify_mac
+        shell: bash
+        env:
+          PKG_VERSION: ${{ steps.meta.outputs.version }}
+          GITHUB_SHA: ${{ github.sha }}
+          CI_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          STAGE_DIR="${RUNNER_TEMP}/macos-release"
+          mkdir -p "$STAGE_DIR"
+          cp "apps/desktop/release/AtlasSeal-${PKG_VERSION}-arm64.dmg" "$STAGE_DIR/"
+          cp "apps/desktop/release/AtlasSeal-${PKG_VERSION}-x64.dmg" "$STAGE_DIR/"
+
+          node -e '
+            const crypto = require("node:crypto");
+            const fs = require("node:fs");
+            const path = require("node:path");
+
+            const version = process.env.PKG_VERSION;
+            const stageDir = path.join(process.env.RUNNER_TEMP, "macos-release");
+            const asarBytes = fs.statSync("apps/desktop/release/mac-arm64/AtlasSeal.app/Contents/Resources/app.asar").size;
+            const ref = process.env.GITHUB_REF || "";
+            const channel = /^refs\/tags\/v.*-/.test(ref) ? "lab" : "production";
+            const signingStatus = "ad-hoc-entitlements-verified";
+
+            const specs = [
+              { name: `AtlasSeal-${version}-arm64.dmg`, platform: "macos-arm64" },
+              { name: `AtlasSeal-${version}-x64.dmg`, platform: "macos-x64" }
+            ];
+            const artifacts = [];
+            const sums = [];
+            for (const spec of specs) {
+              const full = path.join(stageDir, spec.name);
+              const buf = fs.readFileSync(full);
+              const sha256 = crypto.createHash("sha256").update(buf).digest("hex");
+              artifacts.push({
+                name: spec.name,
+                platform: spec.platform,
+                bytes: buf.length,
+                sha256,
+                signingStatus
+              });
+              sums.push(`${sha256}  ${spec.name}`);
+            }
+
+            const receipt = {
+              schemaVersion: 2,
+              productId: "app.atlasseal.travel",
+              desktopAppId: "app.atlasseal.desktop",
+              appName: "AtlasSeal",
+              appSlug: "atlas-seal",
+              channel,
+              version,
+              commit: process.env.GITHUB_SHA,
+              ciRunUrl: process.env.CI_RUN_URL,
+              builtAt: new Date().toISOString(),
+              platform: "macos",
+              platforms: ["macos-arm64", "macos-x64"],
+              fusesLocked: true,
+              signingStatus,
+              asarBytes,
+              packagedSmoke: "passed",
+              artifacts
+            };
+
+            fs.writeFileSync(path.join(stageDir, "SHA256SUMS.txt"), sums.join("\n") + "\n", "utf8");
+            fs.writeFileSync(path.join(stageDir, "receipt.json"), JSON.stringify(receipt, null, 2) + "\n", "utf8");
+            fs.appendFileSync(
+              process.env.GITHUB_OUTPUT,
+              `channel=${channel}\nsigning_status=${signingStatus}\nasar_bytes=${asarBytes}\n`
+            );
+          '
+
+          CHANNEL_VAL="$(node -p "require(process.env.RUNNER_TEMP + '/macos-release/receipt.json').channel")"
+          node scripts/verify-release-identity.mjs \
+            --dir "$STAGE_DIR" \
+            --expected-version "${PKG_VERSION}" \
+            --expected-channel "${CHANNEL_VAL}" \
+            --expected-commit "${GITHUB_SHA}"
+
+      - name: Attest macOS Build Provenance (SLSA)
+        if: github.event.repository.private == false || vars.ENABLE_PRIVATE_ATTESTATIONS == 'true'
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: |
+            ${{ runner.temp }}/macos-release/AtlasSeal-${{ steps.meta.outputs.version }}-arm64.dmg
+            ${{ runner.temp }}/macos-release/AtlasSeal-${{ steps.meta.outputs.version }}-x64.dmg
+
+      - name: Upload macOS Release Artifacts
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: atlas-seal-macos-release
+          compression-level: 0
+          if-no-files-found: error
+          path: |
+            ${{ runner.temp }}/macos-release/AtlasSeal-${{ steps.meta.outputs.version }}-arm64.dmg
+            ${{ runner.temp }}/macos-release/AtlasSeal-${{ steps.meta.outputs.version }}-x64.dmg
+            ${{ runner.temp }}/macos-release/SHA256SUMS.txt
+            ${{ runner.temp }}/macos-release/receipt.json
+          retention-days: 7
+
   build-android:
     name: Build Signed Android R8 APK, 16KB Gate, Perf Budgets & SLSA
     needs: verify
@@ -374,8 +607,8 @@ jobs:
         run: rm -f "${RUNNER_TEMP}/release.jks"
 
   publish-release:
-    name: Publish Dual-Platform GitHub Release (Windows EXE + Android APK)
-    needs: [build-windows, build-android]
+    name: Publish Multi-Platform GitHub Release (Windows EXE + macOS DMG + Android APK)
+    needs: [build-windows, build-macos, build-android]
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     permissions:
@@ -397,6 +630,12 @@ jobs:
           name: atlas-seal-windows-release
           path: release-stage/windows
 
+      - name: Download Verified macOS Release Artifacts
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: atlas-seal-macos-release
+          path: release-stage/macos
+
       - name: Download Verified Android Release Artifact
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -409,6 +648,8 @@ jobs:
           WIN_CHANNEL: ${{ needs.build-windows.outputs.channel }}
           WIN_SIGNING_STATUS: ${{ needs.build-windows.outputs.signing_status }}
           WIN_ASAR_BYTES: ${{ needs.build-windows.outputs.asar_bytes }}
+          MACOS_SIGNING_STATUS: ${{ needs.build-macos.outputs.signing_status }}
+          MACOS_ASAR_BYTES: ${{ needs.build-macos.outputs.asar_bytes }}
           ANDROID_VERSION_CODE: ${{ needs.build-android.outputs.version_code }}
           ANDROID_CERT_SHA256: ${{ needs.build-android.outputs.cert_sha256 }}
           CI_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
@@ -417,6 +658,8 @@ jobs:
           mkdir -p release-artifacts
           cp "release-stage/windows/AtlasSeal-Setup-${PKG_VERSION}.exe" release-artifacts/
           cp "release-stage/windows/AtlasSeal-${PKG_VERSION}-portable.exe" release-artifacts/
+          cp "release-stage/macos/AtlasSeal-${PKG_VERSION}-arm64.dmg" release-artifacts/
+          cp "release-stage/macos/AtlasSeal-${PKG_VERSION}-x64.dmg" release-artifacts/
           cp "release-stage/android/AtlasSeal-${PKG_VERSION}-release.apk" release-artifacts/
 
           node -e '
@@ -434,6 +677,8 @@ jobs:
             const specs = [
               { name: `AtlasSeal-Setup-${version}.exe`, platform: "win32-x64" },
               { name: `AtlasSeal-${version}-portable.exe`, platform: "win32-x64" },
+              { name: `AtlasSeal-${version}-arm64.dmg`, platform: "macos-arm64" },
+              { name: `AtlasSeal-${version}-x64.dmg`, platform: "macos-x64" },
               { name: `AtlasSeal-${version}-release.apk`, platform: "android" }
             ];
 
@@ -451,6 +696,8 @@ jobs:
               };
               if (spec.platform === "win32-x64") {
                 entry.authenticodeStatus = winAuthByName.get(spec.name) || "NotSigned";
+              } else if (spec.platform.startsWith("macos-")) {
+                entry.signingStatus = process.env.MACOS_SIGNING_STATUS || "ad-hoc-entitlements-verified";
               } else if (spec.platform === "android") {
                 entry.signingKeyType = "release";
                 entry.certSha256 = process.env.ANDROID_CERT_SHA256;
@@ -462,6 +709,7 @@ jobs:
             const receipt = {
               schemaVersion: 2,
               productId: "app.atlasseal.travel",
+              desktopAppId: "app.atlasseal.desktop",
               applicationId: "app.atlasseal.travel",
               appName: "AtlasSeal",
               appSlug: "atlas-seal",
@@ -471,13 +719,15 @@ jobs:
               commit: process.env.GITHUB_SHA,
               ciRunUrl: process.env.CI_RUN_URL,
               builtAt: new Date().toISOString(),
-              platform: "win32-x64+android",
-              platforms: ["win32-x64", "android"],
+              platform: "win32-x64+macos+android",
+              platforms: ["win32-x64", "macos-arm64", "macos-x64", "android"],
               fusesLocked: true,
               signingStatus: process.env.WIN_SIGNING_STATUS,
+              macosSigningStatus: process.env.MACOS_SIGNING_STATUS,
               signingKeyType: "release",
               certSha256: process.env.ANDROID_CERT_SHA256,
               asarBytes: Number(process.env.WIN_ASAR_BYTES),
+              macosAsarBytes: Number(process.env.MACOS_ASAR_BYTES),
               packagedSmoke: "passed",
               android16kbVerified: true,
               artifacts
@@ -502,19 +752,25 @@ jobs:
           name: "AtlasSeal ${{ github.ref_name }}"
           generate_release_notes: false
           body: |
-            Automated dual-platform release for **AtlasSeal ${{ github.ref_name }}** (Windows Desktop + Android Mobile).
+            Automated multi-platform release for **AtlasSeal ${{ github.ref_name }}** (Windows Desktop + macOS Desktop + Android Mobile).
 
-            > **Security & Verification Notice**: All 5 Electron Fuses are locked on Windows, and the Android R8 release APK is v2/v3 signed and 16 KB page-aligned. Verify `SHA256SUMS.txt` and `receipt.json` before installing.
+            > **Security & Verification Notice**: All 5 Electron Fuses are locked on Windows and macOS (`arm64` & `x64`), and the Android R8 release APK is v2/v3 signed and 16 KB page-aligned. Verify `SHA256SUMS.txt` and `receipt.json` before installing.
+            >
+            > **macOS First-Launch Note**: Community `$0` open-source macOS builds are ad-hoc signed without paid Apple notarization. After dragging `AtlasSeal.app` into `/Applications`, run `xattr -cr /Applications/AtlasSeal.app` once to clear Gatekeeper quarantine.
 
             ### Included Artifacts
             - `AtlasSeal-Setup-${{ needs.build-windows.outputs.version }}.exe` — Windows NSIS Installer (x64)
             - `AtlasSeal-${{ needs.build-windows.outputs.version }}-portable.exe` — Windows Portable Executable (x64)
+            - `AtlasSeal-${{ needs.build-windows.outputs.version }}-arm64.dmg` — macOS Apple Silicon (M1–M4) DMG
+            - `AtlasSeal-${{ needs.build-windows.outputs.version }}-x64.dmg` — macOS Intel DMG
             - `AtlasSeal-${{ needs.build-windows.outputs.version }}-release.apk` — Android R8 Signed Release APK (`certSha256`: `${{ needs.build-android.outputs.cert_sha256 }}`)
             - `SHA256SUMS.txt` — Unified SHA-256 Checksums
-            - `receipt.json` — Machine-verified dual-platform release receipt
+            - `receipt.json` — Machine-verified multi-platform release receipt
           files: |
             release-artifacts/AtlasSeal-Setup-${{ needs.build-windows.outputs.version }}.exe
             release-artifacts/AtlasSeal-${{ needs.build-windows.outputs.version }}-portable.exe
+            release-artifacts/AtlasSeal-${{ needs.build-windows.outputs.version }}-arm64.dmg
+            release-artifacts/AtlasSeal-${{ needs.build-windows.outputs.version }}-x64.dmg
             release-artifacts/AtlasSeal-${{ needs.build-windows.outputs.version }}-release.apk
             release-artifacts/SHA256SUMS.txt
             release-artifacts/receipt.json

@@ -7,8 +7,10 @@ import {
   BrowserWindow,
   dialog,
   ipcMain,
+  Menu,
   type FileFilter,
-  type IpcMainInvokeEvent
+  type IpcMainInvokeEvent,
+  type MenuItemConstructorOptions
 } from 'electron'
 import { z } from 'zod'
 import { isValidAtlasSealSnapshot } from '@atlas-seal/core'
@@ -53,7 +55,7 @@ if (process.env.APP_USER_DATA_DIR) {
 }
 const userDataDir = app.getPath('userData')
 
-// Windows 2D WARP software safe-mode default
+// Windows 2D WARP software safe-mode default (macOS uses native Metal GPU acceleration)
 if (
   process.platform === 'win32' &&
   process.env.APP_ENABLE_GPU !== '1' &&
@@ -284,11 +286,100 @@ function sanitizeDialogFilename(name: string): string {
 }
 
 function resolveWindowIconPath(): string | undefined {
+  // On macOS, the .app bundle's icon.icns supplies the native Dock and window icon.
+  if (process.platform === 'darwin') return undefined
   const candidates = [
     path.resolve(__dirname, '../../resources/icon.png'),
     path.join(app.getAppPath(), 'resources', 'icon.png')
   ]
   return candidates.find((p) => fs.existsSync(p))
+}
+
+function installMacApplicationMenu(): void {
+  if (process.platform !== 'darwin') return
+  const viewSubmenu: MenuItemConstructorOptions[] = [
+    ...(!app.isPackaged
+      ? ([
+          { role: 'reload' },
+          { role: 'forceReload' },
+          { role: 'toggleDevTools' },
+          { type: 'separator' }
+        ] as MenuItemConstructorOptions[])
+      : []),
+    { role: 'resetZoom' },
+    { role: 'zoomIn' },
+    { role: 'zoomOut' },
+    { type: 'separator' },
+    { role: 'togglefullscreen' }
+  ]
+
+  const template: MenuItemConstructorOptions[] = [
+    {
+      label: APP_PRODUCT_NAME,
+      submenu: [
+        { role: 'about' },
+        { type: 'separator' },
+        { role: 'services' },
+        { type: 'separator' },
+        { role: 'hide' },
+        { role: 'hideOthers' },
+        { role: 'unhide' },
+        { type: 'separator' },
+        { role: 'quit' }
+      ]
+    },
+    {
+      label: 'Edit',
+      submenu: [
+        { role: 'undo' },
+        { role: 'redo' },
+        { type: 'separator' },
+        { role: 'cut' },
+        { role: 'copy' },
+        { role: 'paste' },
+        { role: 'pasteAndMatchStyle' },
+        { role: 'delete' },
+        { role: 'selectAll' }
+      ]
+    },
+    {
+      label: 'View',
+      submenu: viewSubmenu
+    },
+    {
+      label: 'Window',
+      submenu: [
+        { role: 'minimize' },
+        { role: 'zoom' },
+        { type: 'separator' },
+        { role: 'front' },
+        { type: 'separator' },
+        { role: 'close' }
+      ]
+    }
+  ]
+
+  Menu.setApplicationMenu(Menu.buildFromTemplate(template))
+}
+
+function ensureCoreServices(): void {
+  if (!store) {
+    store = new SqliteAtlasStore(userDataDir)
+  }
+  if (!lanServer) {
+    lanServer = new LanSyncServer({
+      onIncomingPush: (bytes) => {
+        if (mainWindow && !mainWindow.isDestroyed()) {
+          mainWindow.webContents.send('atlas:lanSync:incomingPush', bytes)
+        }
+      },
+      onStopped: (reason) => {
+        if (mainWindow && !mainWindow.isDestroyed()) {
+          mainWindow.webContents.send('atlas:lanSync:stopped', reason)
+        }
+      }
+    })
+  }
 }
 
 function executeStep0ProbeAndExit(): void {
@@ -314,19 +405,13 @@ function executeStep0ProbeAndExit(): void {
 }
 
 function bootWindow(): void {
-  store = new SqliteAtlasStore(userDataDir)
-  lanServer = new LanSyncServer({
-    onIncomingPush: (bytes) => {
-      if (mainWindow && !mainWindow.isDestroyed()) {
-        mainWindow.webContents.send('atlas:lanSync:incomingPush', bytes)
-      }
-    },
-    onStopped: (reason) => {
-      if (mainWindow && !mainWindow.isDestroyed()) {
-        mainWindow.webContents.send('atlas:lanSync:stopped', reason)
-      }
-    }
-  })
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    if (mainWindow.isMinimized()) mainWindow.restore()
+    mainWindow.focus()
+    return
+  }
+
+  ensureCoreServices()
 
   const preloadPath = path.join(__dirname, '../preload/index.js')
   const rendererHtmlPath = path.join(__dirname, '../renderer/index.html')
@@ -531,10 +616,14 @@ function bootWindow(): void {
     const parsed = SaveBinarySchema.safeParse(rawPayload)
     if (!parsed.success) throw new Error('INVALID_IPC_PAYLOAD')
     const safeName = sanitizeDialogFilename(parsed.data.filename)
-    const result = await dialog.showSaveDialog(mainWindow!, {
+    const parentWindow = BrowserWindow.fromWebContents(event.sender) ?? mainWindow
+    const dialogOpts = {
       defaultPath: path.join(app.getPath('downloads'), safeName),
       filters: buildFiltersForFilename(safeName, parsed.data.mimeType)
-    })
+    }
+    const result = parentWindow
+      ? await dialog.showSaveDialog(parentWindow, dialogOpts)
+      : await dialog.showSaveDialog(dialogOpts)
     if (result.canceled || !result.filePath) return false
     fs.writeFileSync(result.filePath, Buffer.from(parsed.data.bytes.buffer, parsed.data.bytes.byteOffset, parsed.data.bytes.byteLength))
     return true
@@ -544,10 +633,14 @@ function bootWindow(): void {
     assertTrustedSender(event, rendererRoot, devOrigin)
     const parsed = OpenBinarySchema.safeParse(rawPayload ?? {})
     if (!parsed.success) throw new Error('INVALID_IPC_PAYLOAD')
-    const result = await dialog.showOpenDialog(mainWindow!, {
-      properties: ['openFile'],
+    const parentWindow = BrowserWindow.fromWebContents(event.sender) ?? mainWindow
+    const dialogOpts = {
+      properties: ['openFile'] as Array<'openFile'>,
       filters: buildFiltersForAccept(parsed.data.accept)
-    })
+    }
+    const result = parentWindow
+      ? await dialog.showOpenDialog(parentWindow, dialogOpts)
+      : await dialog.showOpenDialog(dialogOpts)
     if (result.canceled || result.filePaths.length === 0) return null
     const filePath = result.filePaths[0]!
     const stat = fs.statSync(filePath)
@@ -602,7 +695,7 @@ function bootWindow(): void {
   ipcMain.handle('atlas:system:info', (event) => {
     assertTrustedSender(event, rendererRoot, devOrigin)
     return {
-      platform: 'windows' as const,
+      platform: process.platform === 'darwin' ? ('macos' as const) : ('windows' as const),
       deviceName: os.hostname() || APP_PRODUCT_NAME,
       appVersion: app.getVersion()
     }
@@ -626,7 +719,13 @@ app.whenReady().then(() => {
     executeStep0ProbeAndExit()
     return
   }
+  installMacApplicationMenu()
   bootWindow()
+  app.on('activate', () => {
+    if (BrowserWindow.getAllWindows().length === 0) {
+      bootWindow()
+    }
+  })
 })
 
 app.on('before-quit', () => {

@@ -26,6 +26,8 @@ function platformLabel(locale: AppLocale, platform: OverwriteDiffResult['sourceP
   switch (platform) {
     case 'windows':
       return tr(locale, 'Windows 桌面端', 'Windows Desktop')
+    case 'macos':
+      return tr(locale, 'macOS 桌面端', 'macOS Desktop')
     case 'android':
       return tr(locale, 'Android 移动端', 'Android Mobile')
     default:

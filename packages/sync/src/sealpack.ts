@@ -45,7 +45,7 @@ const utf8Encoder = new TextEncoder()
 const utf8Decoder = new TextDecoder('utf-8', { fatal: true })
 
 export type SealpackMode = 'full' | 'lite'
-export type SealpackPlatform = 'windows' | 'android' | 'web'
+export type SealpackPlatform = 'windows' | 'macos' | 'android' | 'web'
 
 export interface SealpackMediaEntry {
   mimeType: string
@@ -787,6 +787,7 @@ function parseAndValidateManifest(rawBytes: Uint8Array): SealpackManifest {
   }
   if (
     parsed.sourcePlatform !== 'windows' &&
+    parsed.sourcePlatform !== 'macos' &&
     parsed.sourcePlatform !== 'android' &&
     parsed.sourcePlatform !== 'web'
   ) {

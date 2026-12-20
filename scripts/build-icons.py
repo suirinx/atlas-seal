@@ -3,9 +3,11 @@
 AtlasSeal multi-platform icon generator.
 
 Generates:
-  1. Desktop icons (apps/desktop/resources/icon.png [512x512 RGBA] & icon.ico) from
-     assets-src/app-icon-master.jpg, with all 9 RGBA PNG ICO frames
-     [16, 20, 24, 32, 40, 48, 64, 128, 256].
+  1. Desktop icons (apps/desktop/resources/icon.png [512x512 RGBA], icon.ico, and
+     Apple HIG macOS icon.icns) from assets-src/app-icon-master.jpg:
+       - icon.ico: all 9 RGBA PNG ICO frames [16, 20, 24, 32, 40, 48, 64, 128, 256]
+       - icon.icns: standard multi-res PNG chunks [ic11, ic12, ic07, ic13, ic08, ic14, ic09, ic10]
+         with Apple HIG ~84% squircle framing, subtle champagne-gold rim, and soft drop shadow
   2. Android adaptive & legacy mipmap icon assets under
      apps/mobile/resources/android-icons/, including:
        - mipmap-{mdpi,hdpi,xhdpi,xxhdpi,xxxhdpi}/ic_launcher.png & ic_launcher_round.png
@@ -35,6 +37,16 @@ DESKTOP_RES = REPO_ROOT / "apps" / "desktop" / "resources"
 ANDROID_RES = REPO_ROOT / "apps" / "mobile" / "resources" / "android-icons"
 
 ICO_SIZES = [16, 20, 24, 32, 40, 48, 64, 128, 256]
+ICNS_ENTRIES = [
+    (b"ic11", 32),    # 16x16@2x
+    (b"ic12", 64),    # 32x32@2x
+    (b"ic07", 128),   # 128x128
+    (b"ic13", 256),   # 128x128@2x
+    (b"ic08", 256),   # 256x256
+    (b"ic14", 512),   # 256x256@2x
+    (b"ic09", 512),   # 512x512
+    (b"ic10", 1024),  # 512x512@2x
+]
 MIPMAPS = [
     ("mipmap-mdpi", 48),
     ("mipmap-hdpi", 72),
@@ -175,6 +187,114 @@ def write_png_ico(frames: list[tuple[int, bytes]], out_path: Path) -> None:
     out_path.write_bytes(header + b"".join(entries) + b"".join(payloads))
 
 
+def superellipse_points(
+    cx: float,
+    cy: float,
+    half_size: float,
+    exponent: float = 5.4,
+    steps: int = 360,
+) -> list[tuple[float, float]]:
+    """Sample a continuous-curvature Apple HIG squircle (superellipse) perimeter."""
+    power = 2.0 / exponent
+    pts: list[tuple[float, float]] = []
+    for idx in range(steps):
+        theta = (2.0 * math.pi * idx) / steps
+        c = math.cos(theta)
+        s = math.sin(theta)
+        x = cx + half_size * math.copysign(abs(c) ** power, c)
+        y = cy + half_size * math.copysign(abs(s) ** power, s)
+        pts.append((x, y))
+    return pts
+
+
+def make_squircle_mask(size: int, exponent: float = 5.4) -> Image.Image:
+    """Create a smooth 4x supersampled Apple HIG squircle alpha mask."""
+    scale = 4
+    big = size * scale
+    mask = Image.new("L", (big, big), 0)
+    draw = ImageDraw.Draw(mask)
+    center = (big - 1) / 2.0
+    pts = superellipse_points(center, center, center, exponent=exponent)
+    draw.polygon(pts, fill=255)
+    return mask.resize((size, size), Image.Resampling.LANCZOS)
+
+
+def add_squircle_rim(img: Image.Image, exponent: float = 5.4) -> Image.Image:
+    """Add a seamless warm champagne-gold inner hairline rim flush with the macOS squircle edge."""
+    size = img.size[0]
+    scale = 4
+    big = size * scale
+    stroke = max(3.0, big * 0.0065)
+    center = (big - 1) / 2.0
+
+    # Subtract inner squircle from outer squircle for a seamless, uniform-width inner rim
+    rim_mask = Image.new("L", (big, big), 0)
+    draw = ImageDraw.Draw(rim_mask)
+    outer_pts = superellipse_points(center, center, center, exponent=exponent)
+    inner_pts = superellipse_points(center, center, max(1.0, center - stroke), exponent=exponent)
+    draw.polygon(outer_pts, fill=92)
+    draw.polygon(inner_pts, fill=0)
+
+    rim_alpha = rim_mask.resize((size, size), Image.Resampling.LANCZOS)
+    overlay = Image.new("RGBA", (size, size), (229, 185, 92, 255))
+    overlay.putalpha(rim_alpha)
+    return Image.alpha_composite(img, overlay)
+
+
+def render_macos_hig_icon(master: Image.Image, size: int) -> Image.Image:
+    """
+    Render an Apple HIG macOS icon frame:
+      - ~84% continuous-curvature squircle body centered on a transparent canvas
+      - Subtle champagne-gold hairline rim for dark/light Dock legibility
+      - Soft ambient drop shadow safely contained within the outer transparent margin
+    """
+    body = max(16, int(round(size * 0.84)))
+    if (size - body) % 2 != 0 and body > 16:
+        body -= 1
+    offset = (size - body) // 2
+
+    art = master.resize((body, body), Image.Resampling.LANCZOS)
+    if size <= 64:
+        rgb = art.convert("RGB")
+        rgb = ImageEnhance.Contrast(rgb).enhance(1.10)
+        rgb = ImageEnhance.Color(rgb).enhance(1.08)
+        rgb = rgb.filter(ImageFilter.UnsharpMask(radius=0.8, percent=115, threshold=2))
+        art = rgb.convert("RGBA")
+
+    framed_body = add_squircle_rim(art)
+    squircle_mask = make_squircle_mask(body)
+    framed_body.putalpha(squircle_mask)
+
+    # Soft drop shadow layer strictly within canvas padding
+    shadow_alpha = Image.new("L", (size, size), 0)
+    shadow_dy = max(1, int(round(size * 0.014)))
+    scaled_mask = squircle_mask.point(lambda a: (a * 96) // 255)
+    shadow_alpha.paste(scaled_mask, (offset, min(size - body, offset + shadow_dy)))
+    blur_radius = max(0.8, size * 0.018)
+    shadow_alpha = shadow_alpha.filter(ImageFilter.GaussianBlur(radius=blur_radius))
+    # Snap imperceptible 1/255 blur noise to 0 for cleaner lossless PNG deflate
+    shadow_alpha = shadow_alpha.point(lambda a: 0 if a < 2 else a)
+
+    canvas = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    shadow_layer = Image.new("RGBA", (size, size), (3, 7, 15, 255))
+    shadow_layer.putalpha(shadow_alpha)
+    canvas = Image.alpha_composite(canvas, shadow_layer)
+    canvas.alpha_composite(framed_body, (offset, offset))
+    return canvas
+
+
+def write_icns(entries: list[tuple[bytes, bytes]], out_path: Path) -> None:
+    """Write a standard macOS ICNS container with big-endian magic header and PNG chunks."""
+    chunks: list[bytes] = []
+    for chunk_type, png_bytes in entries:
+        assert len(chunk_type) == 4, f"Invalid ICNS OSType: {chunk_type!r}"
+        chunks.append(struct.pack(">4sI", chunk_type, 8 + len(png_bytes)) + png_bytes)
+    total_size = 8 + sum(len(c) for c in chunks)
+    header = struct.pack(">4sI", b"icns", total_size)
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    out_path.write_bytes(header + b"".join(chunks))
+
+
 def build_desktop_icons(master: Image.Image) -> None:
     DESKTOP_RES.mkdir(parents=True, exist_ok=True)
     icon_512 = render_framed_icon(master, 512, circular=False)
@@ -186,9 +306,20 @@ def build_desktop_icons(master: Image.Image) -> None:
         frame_img = render_framed_icon(master, sz, circular=False)
         ico_frames.append((sz, encode_rgba_png(frame_img)))
     write_png_ico(ico_frames, DESKTOP_RES / "icon.ico")
+
+    icns_png_cache: dict[int, bytes] = {}
+    icns_entries: list[tuple[bytes, bytes]] = []
+    for chunk_type, sz in ICNS_ENTRIES:
+        if sz not in icns_png_cache:
+            icns_png_cache[sz] = encode_rgba_png(render_macos_hig_icon(master, sz))
+        icns_entries.append((chunk_type, icns_png_cache[sz]))
+    icns_path = DESKTOP_RES / "icon.icns"
+    write_icns(icns_entries, icns_path)
+
     print(
         f"[build-icons] Desktop icon.png (512x512, {len(png_512):,} B) + "
-        f"icon.ico ({(DESKTOP_RES / 'icon.ico').stat().st_size:,} B, {len(ICO_SIZES)} sizes)"
+        f"icon.ico ({(DESKTOP_RES / 'icon.ico').stat().st_size:,} B, {len(ICO_SIZES)} sizes) + "
+        f"icon.icns ({icns_path.stat().st_size:,} B, {len(ICNS_ENTRIES)} chunks)"
     )
 
 

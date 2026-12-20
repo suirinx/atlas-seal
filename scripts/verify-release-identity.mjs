@@ -15,6 +15,24 @@ import os from 'node:os'
 import path from 'node:path'
 
 const VALID_CHANNELS = new Set(['development', 'lab', 'production'])
+const VALID_ARTIFACT_PLATFORMS = new Set([
+  'windows',
+  'win32',
+  'win32-x64',
+  'win32-arm64',
+  'macos',
+  'macos-arm64',
+  'macos-x64',
+  'darwin',
+  'darwin-arm64',
+  'darwin-x64',
+  'android',
+  'ios',
+  'web',
+  'linux',
+  'linux-x64',
+  'linux-arm64'
+])
 const SHA256_HEX_RE = /^[a-f0-9]{64}$/
 
 function sha256File(filePath) {
@@ -89,6 +107,14 @@ export function verifyReleaseDirectory(dirPath, opts = {}) {
     }
   }
 
+  // Desktop Electron fuse integrity check (Windows / macOS)
+  const hasDesktopPlatform =
+    typeof receipt.platform === 'string' &&
+    /(win32|windows|macos|darwin)/i.test(receipt.platform)
+  if (hasDesktopPlatform && receipt.fusesLocked === false) {
+    errors.push('Desktop release receipt cannot declare fusesLocked=false')
+  }
+
   // Artifact integrity checks
   if (!Array.isArray(receipt.artifacts) || receipt.artifacts.length === 0) {
     errors.push('receipt.json must declare a non-empty artifacts array')
@@ -101,6 +127,12 @@ export function verifyReleaseDirectory(dirPath, opts = {}) {
     if (!art || typeof art.name !== 'string' || !art.name) {
       errors.push('Artifact entry missing name')
       continue
+    }
+    if (
+      art.platform !== undefined &&
+      (typeof art.platform !== 'string' || !VALID_ARTIFACT_PLATFORMS.has(art.platform))
+    ) {
+      errors.push(`Artifact '${art.name}' has invalid platform '${String(art.platform)}'`)
     }
     if (
       art.name.includes('/') ||
@@ -251,7 +283,66 @@ function runSelfTest() {
       throw new Error('Expected tampered artifact to fail')
     }
 
-    console.log('[verify-release-identity] SELF-TEST PASS (valid release accepted; cert mismatch, path traversal & artifact tamper rejected).')
+    // Multi-platform (Windows + macOS arm64/x64 + Android) receipt -> must pass
+    const multiDir = path.join(tmp, 'multi')
+    fs.mkdirSync(multiDir, { recursive: true })
+    const multiSpecs = [
+      { name: 'AtlasSeal-Setup-1.0.0.exe', platform: 'win32-x64', data: Buffer.from('win-setup') },
+      { name: 'AtlasSeal-1.0.0-arm64.dmg', platform: 'macos-arm64', data: Buffer.from('mac-arm64') },
+      { name: 'AtlasSeal-1.0.0-x64.dmg', platform: 'macos-x64', data: Buffer.from('mac-x64') },
+      { name: 'AtlasSeal-1.0.0-release.apk', platform: 'android', data: Buffer.from('android-apk') }
+    ]
+    const multiArtifacts = []
+    const multiSums = []
+    for (const s of multiSpecs) {
+      fs.writeFileSync(path.join(multiDir, s.name), s.data)
+      const h = crypto.createHash('sha256').update(s.data).digest('hex')
+      multiArtifacts.push({ name: s.name, platform: s.platform, bytes: s.data.length, sha256: h })
+      multiSums.push(`${h}  ${s.name}`)
+    }
+    fs.writeFileSync(path.join(multiDir, 'SHA256SUMS.txt'), `${multiSums.join('\n')}\n`, 'utf8')
+    fs.writeFileSync(
+      path.join(multiDir, 'receipt.json'),
+      JSON.stringify(
+        {
+          schemaVersion: 2,
+          productId: 'app.atlasseal.travel',
+          applicationId: 'app.atlasseal.travel',
+          channel: 'production',
+          platform: 'win32-x64+macos+android',
+          platforms: ['win32-x64', 'macos-arm64', 'macos-x64', 'android'],
+          version: '1.0.0',
+          versionCode: 10000,
+          commit: '1234567890abcdef1234567890abcdef12345678',
+          fusesLocked: true,
+          signingKeyType: 'release',
+          certSha256: cert,
+          artifacts: multiArtifacts
+        },
+        null,
+        2
+      ),
+      'utf8'
+    )
+    const multiPass = verifyReleaseDirectory(multiDir, {
+      expectedVersion: '1.0.0',
+      expectedChannel: 'production',
+      expectedCertSha256: cert
+    })
+    if (!multiPass.ok) {
+      throw new Error(`Expected multi-platform (win+macos+android) pass, got: ${multiPass.errors.join('; ')}`)
+    }
+
+    // Invalid artifact platform -> must fail
+    const badPlatformReceipt = JSON.parse(fs.readFileSync(path.join(multiDir, 'receipt.json'), 'utf8'))
+    badPlatformReceipt.artifacts[1].platform = 'unknown-os'
+    fs.writeFileSync(path.join(multiDir, 'receipt.json'), JSON.stringify(badPlatformReceipt, null, 2), 'utf8')
+    const badPlatformRes = verifyReleaseDirectory(multiDir)
+    if (badPlatformRes.ok) {
+      throw new Error('Expected invalid artifact platform to fail')
+    }
+
+    console.log('[verify-release-identity] SELF-TEST PASS (valid single & multi-platform win/macos/android releases accepted; cert mismatch, path traversal, invalid platform & artifact tamper rejected).')
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true })
   }

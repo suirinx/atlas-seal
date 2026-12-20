@@ -883,6 +883,61 @@ describe('.sealpack ZIP Archive Engine', () => {
     expect(diff.localSummary.photosCount).toBe(1)
     expect(diff.liteDropsLocalPhotos).toBe(true)
   })
+
+  it('roundtrips macOS .sealpack export, inspect, decode, and overwrite diff while rejecting unknown sourcePlatform', async () => {
+    const incomingSnap = makeRichSnapshot({ withPhotos: true, pinEnabled: true })
+    const localSnap = createEmptySnapshot()
+    const media = makeSampleMedia()
+
+    const fullMacZip = await exportSealpack(incomingSnap, media, {
+      mode: 'full',
+      password: 'MacBook-Vault-Pass!2026',
+      sourcePlatform: 'macos',
+      sourceDeviceName: 'MacBook-Pro'
+    })
+
+    const inspectedFull = await inspectSealpack(fullMacZip)
+    expect(inspectedFull.requiresPassword).toBe(true)
+    expect(inspectedFull.manifest.sourcePlatform).toBe('macos')
+    expect(inspectedFull.manifest.sourceDeviceName).toBe('MacBook-Pro')
+    expect(inspectedFull.manifest.summary.photosCount).toBe(3)
+
+    const decodedFull = await decodeSealpack(fullMacZip, 'MacBook-Vault-Pass!2026')
+    expect(decodedFull.manifest.sourcePlatform).toBe('macos')
+    expect(decodedFull.snapshot).toEqual(incomingSnap)
+    expect(Array.from(decodedFull.mediaMap['photo-sh-1'].bytes)).toEqual(
+      Array.from(media['photo-sh-1'].bytes)
+    )
+
+    const diffFromMac = computeOverwriteDiff(localSnap, decodedFull.snapshot, decodedFull.manifest)
+    expect(diffFromMac.sourcePlatform).toBe('macos')
+    expect(diffFromMac.sourceDeviceName).toBe('MacBook-Pro')
+    expect(diffFromMac.pinStatusChange).toBe('will_enable')
+    expect(diffFromMac.incomingSummary.visits).toBe(3)
+    expect(diffFromMac.incomingSummary.photosCount).toBe(3)
+
+    // Lite unencrypted macOS archive also roundtrips cleanly
+    const liteMacZip = await exportSealpack(makeRichSnapshot({ withPhotos: false }), {}, {
+      mode: 'lite',
+      sourcePlatform: 'macos',
+      sourceDeviceName: 'Mac-mini'
+    })
+    const inspectedLite = await inspectSealpack(liteMacZip)
+    expect(inspectedLite.manifest.sourcePlatform).toBe('macos')
+    expect(inspectedLite.manifest.mode).toBe('lite')
+    const decodedLite = await decodeSealpack(liteMacZip)
+    expect(decodedLite.manifest.sourcePlatform).toBe('macos')
+
+    // Unknown sourcePlatform in manifest.json must still be rejected with INVALID_MANIFEST
+    const tamperedFiles = unzipSync(liteMacZip)
+    const badManifest = JSON.parse(new TextDecoder().decode(tamperedFiles['manifest.json']))
+    badManifest.sourcePlatform = 'unknown-os'
+    tamperedFiles['manifest.json'] = new TextEncoder().encode(JSON.stringify(badManifest))
+    const badPlatformZip = zipSync(tamperedFiles)
+    await expect(inspectSealpack(badPlatformZip)).rejects.toMatchObject({
+      code: 'INVALID_MANIFEST'
+    })
+  })
 })
 
 describe('Parallel Footprints .pfcard & Multi-Part Animated QR Codec', () => {

@@ -9,8 +9,10 @@ import type {
 } from '@atlas-seal/storage'
 import type { LanSyncDirection, LanSyncSessionInfo } from '@atlas-seal/sync'
 
+export type DesktopPlatform = 'windows' | 'macos'
+
 export interface DesktopSystemInfo {
-  platform: 'windows'
+  platform: DesktopPlatform
   deviceName: string
   appVersion: string
 }
@@ -22,6 +24,7 @@ export interface DesktopLanStartOptions {
 }
 
 export interface AtlasDesktopApi {
+  platform: DesktopPlatform
   load: () => Promise<DataStoreLoadResult>
   save: (snapshot: AtlasSealSnapshot, options?: DataStoreSaveOptions) => Promise<DataStoreSaveResult>
   putMedia: (id: string, blob: MediaBlobRecord) => Promise<void>
@@ -74,7 +77,10 @@ const lanSyncApi: AtlasDesktopApi['lanSync'] = Object.freeze({
   }
 })
 
+const platform: DesktopPlatform = process.platform === 'darwin' ? 'macos' : 'windows'
+
 const atlasDesktopApi: AtlasDesktopApi = Object.freeze({
+  platform,
   load: () => ipcRenderer.invoke('atlas:load'),
   save: (snapshot: AtlasSealSnapshot, options?: DataStoreSaveOptions) =>
     ipcRenderer.invoke('atlas:save', { snapshot, options }),

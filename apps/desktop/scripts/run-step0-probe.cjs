@@ -5,11 +5,46 @@ const fs = require('node:fs')
 const os = require('node:os')
 const path = require('node:path')
 
-const unpackedDir =
-  process.env.APP_UNPACKED_DIR || path.resolve(__dirname, '..', 'release', 'win-unpacked')
-const exePath =
-  process.env.APP_EXE_PATH || path.join(unpackedDir, 'AtlasSeal.exe')
-const asarPath = path.join(unpackedDir, 'resources', 'app.asar')
+function resolvePackagedPaths() {
+  const releaseRoot = path.resolve(__dirname, '..', 'release')
+  if (process.platform === 'darwin') {
+    let appBundlePath = process.env.APP_APP_BUNDLE_PATH || ''
+    if (!appBundlePath && process.env.APP_UNPACKED_DIR) {
+      appBundlePath = process.env.APP_UNPACKED_DIR.endsWith('.app')
+        ? process.env.APP_UNPACKED_DIR
+        : path.join(process.env.APP_UNPACKED_DIR, 'AtlasSeal.app')
+    }
+    if (!appBundlePath) {
+      const candidates =
+        process.arch === 'x64'
+          ? [
+              path.join(releaseRoot, 'mac', 'AtlasSeal.app'),
+              path.join(releaseRoot, 'mac-arm64', 'AtlasSeal.app')
+            ]
+          : [
+              path.join(releaseRoot, 'mac-arm64', 'AtlasSeal.app'),
+              path.join(releaseRoot, 'mac', 'AtlasSeal.app')
+            ]
+      appBundlePath = candidates.find((candidate) => fs.existsSync(candidate)) || candidates[0]
+    }
+    return {
+      exePath:
+        process.env.APP_EXE_PATH || path.join(appBundlePath, 'Contents', 'MacOS', 'AtlasSeal'),
+      asarPath: path.join(appBundlePath, 'Contents', 'Resources', 'app.asar'),
+      packHint: 'npm --workspace apps/desktop run pack:mac:dir` (or `dist:mac`)'
+    }
+  }
+
+  const unpackedDir =
+    process.env.APP_UNPACKED_DIR || path.join(releaseRoot, 'win-unpacked')
+  return {
+    exePath: process.env.APP_EXE_PATH || path.join(unpackedDir, 'AtlasSeal.exe'),
+    asarPath: path.join(unpackedDir, 'resources', 'app.asar'),
+    packHint: 'npm run pack:dir'
+  }
+}
+
+const { exePath, asarPath, packHint } = resolvePackagedPaths()
 
 const REQUIRED_ASAR_ENTRIES = [
   'out/main/index.js',
@@ -80,7 +115,7 @@ function verifyAsarEntries(filePath, requiredEntries) {
 
 if (!fs.existsSync(exePath)) {
   console.error(`[smoke-packaged] Packaged executable not found: ${exePath}`)
-  console.error('[smoke-packaged] Run `npm run pack:dir` first.')
+  console.error(`[smoke-packaged] Run \`${packHint}\` first.`)
   process.exit(1)
 }
 if (!fs.existsSync(asarPath)) {

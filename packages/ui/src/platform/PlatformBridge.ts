@@ -1,6 +1,6 @@
 import type { LanSyncSessionInfo } from '@atlas-seal/sync'
 
-export type PlatformKind = 'windows' | 'android' | 'web'
+export type PlatformKind = 'windows' | 'macos' | 'android' | 'web'
 
 export type HapticStyle = 'light' | 'medium' | 'heavy'
 
