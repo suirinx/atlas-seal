@@ -31,7 +31,7 @@ function resolvePackagedPaths() {
       exePath:
         process.env.APP_EXE_PATH || path.join(appBundlePath, 'Contents', 'MacOS', 'AtlasSeal'),
       asarPath: path.join(appBundlePath, 'Contents', 'Resources', 'app.asar'),
-      packHint: 'npm --workspace apps/desktop run pack:mac:dir` (or `dist:mac`)'
+      packHint: 'npm --workspace apps/desktop run pack:mac:dir'
     }
   }
 

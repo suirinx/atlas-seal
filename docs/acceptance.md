@@ -1,7 +1,7 @@
 # 星篆 · AtlasSeal — Acceptance Receipt (`v1.0.0`)
 
 - **Latest Release**: `v1.0.0` (`production`, `versionCode: 10000`)
-- **Binary-Build Commit**: `dbfbe3ea4b96390fb3620c95a94c8e21d546d771` (`v1.0.0^`)
+- **Binary-Build Commit**: `dbfbe3ea4b96390fb3620c95a94c8e21d546d771`
 - **macOS `macos-latest` CI Run**: https://github.com/suirinx/atlas-seal/actions/runs/50671760127
 - **Product IDs**: Android `app.atlasseal.travel` · Windows & macOS `app.atlasseal.desktop`
 - **Android Release Cert SHA-256**: `563a57b353297cdcfbfd5db0844f5256f6132d6a43d7dcc9654c921d129fdb4a`
