@@ -1,0 +1,16 @@
+{
+  "studioSchemaVersion": "3.0.0",
+  "standardsVersion": "2026.12",
+  "templateVersion": "3.0.0",
+  "scaffoldedFrom": "app-studio",
+  "preset": "shared-ts-app",
+  "templatePlatform": "shared-ts-app",
+  "sourceCommit": "d76cdc1",
+  "appSlug": "atlas-seal",
+  "packageId": "app.atlasseal.travel",
+  "syncMode": "peer",
+  "channel": "development",
+  "contractVersion": "1.0.0",
+  "syncProtocolVersion": "1.0.0",
+  "appliedMigrations": []
+}

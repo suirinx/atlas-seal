@@ -1,0 +1,198 @@
+apply plugin: 'com.android.application'
+apply plugin: 'kotlin-android'
+
+// ---------------------------------------------------------------------------
+// Release signing (3-channel hygiene; zero machine-specific paths in Git)
+//   1. Env vars: ATLAS_SEAL_KEYSTORE_PATH / ATLAS_SEAL_KEYSTORE_PASSWORD /
+//                ATLAS_SEAL_KEY_ALIAS / ATLAS_SEAL_KEY_PASSWORD  (CI: decode to RUNNER_TEMP)
+//   2. External properties file pointer passed via Gradle property
+//      `-PATLAS_SEAL_SIGNING_PROPS=<path>` (or `-PatlasSealSigningProps=<path>`),
+//      env var `ATLAS_SEAL_SIGNING_PROPS` (or `ATLAS_SEAL_SIGNING_PROPERTIES`),
+//      or gitignored `local.properties` key `atlasSeal.signingProps=<path>`.
+// Release NEVER falls back to debug signing: any release task fails fast when
+// signing material is missing.
+// ---------------------------------------------------------------------------
+def releaseSigning = [:]
+def envKeystore = System.getenv('ATLAS_SEAL_KEYSTORE_PATH')
+if (envKeystore) {
+    releaseSigning = [
+        storeFile    : envKeystore,
+        storePassword: System.getenv('ATLAS_SEAL_KEYSTORE_PASSWORD'),
+        keyAlias     : System.getenv('ATLAS_SEAL_KEY_ALIAS'),
+        keyPassword  : System.getenv('ATLAS_SEAL_KEY_PASSWORD'),
+        source       : 'environment'
+    ]
+} else {
+    def externalPropsPath =
+        project.findProperty('ATLAS_SEAL_SIGNING_PROPS')?.toString()?.trim()
+            ?: project.findProperty('atlasSealSigningProps')?.toString()?.trim()
+            ?: System.getenv('ATLAS_SEAL_SIGNING_PROPS')?.trim()
+            ?: System.getenv('ATLAS_SEAL_SIGNING_PROPERTIES')?.trim()
+
+    if (!externalPropsPath) {
+        def localPropsFile = rootProject.file('local.properties')
+        if (localPropsFile.isFile()) {
+            def localProps = new Properties()
+            localPropsFile.withInputStream { localProps.load(it) }
+            externalPropsPath = localProps.getProperty('atlasSeal.signingProps')?.trim()
+        }
+    }
+
+    if (externalPropsPath) {
+        def externalProps = new File(externalPropsPath)
+        if (externalProps.isFile()) {
+            def props = new Properties()
+            externalProps.withInputStream { props.load(it) }
+            releaseSigning = [
+                storeFile    : props.getProperty('storeFile'),
+                storePassword: props.getProperty('storePassword'),
+                keyAlias     : props.getProperty('keyAlias'),
+                keyPassword  : props.getProperty('keyPassword'),
+                source       : 'external-properties'
+            ]
+        }
+    }
+}
+def releaseSigningReady = ['storeFile', 'storePassword', 'keyAlias', 'keyPassword'].every { releaseSigning[it] } &&
+    new File(releaseSigning.storeFile as String).isFile()
+
+gradle.taskGraph.whenReady { graph ->
+    def wantsRelease = graph.allTasks.any { t -> t.project == project && t.name.toLowerCase(Locale.ROOT).contains('release') }
+    if (wantsRelease && !releaseSigningReady) {
+        throw new GradleException(
+            'AtlasSeal release signing is missing. Set ATLAS_SEAL_KEYSTORE_PATH/ATLAS_SEAL_KEYSTORE_PASSWORD/' +
+            'ATLAS_SEAL_KEY_ALIAS/ATLAS_SEAL_KEY_PASSWORD or pass ATLAS_SEAL_SIGNING_PROPS (env/Gradle property) ' +
+            'pointing to an external signing properties file outside Git. ' +
+            'Release builds never fall back to debug signing.')
+    }
+    if (wantsRelease) {
+        logger.lifecycle("AtlasSeal release signing source: ${releaseSigning.source}")
+    }
+}
+
+android {
+    namespace = "app.atlasseal.travel"
+    compileSdk = rootProject.ext.compileSdkVersion
+    defaultConfig {
+        applicationId "app.atlasseal.travel"
+        minSdkVersion rootProject.ext.minSdkVersion
+        targetSdkVersion rootProject.ext.targetSdkVersion
+        versionCode 10000
+        versionName "1.0.0"
+        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    androidResources {
+        ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
+        noCompress += ['gz']
+    }
+
+    signingConfigs {
+        release {
+            if (releaseSigningReady) {
+                storeFile new File(releaseSigning.storeFile as String)
+                storePassword releaseSigning.storePassword
+                keyAlias releaseSigning.keyAlias
+                keyPassword releaseSigning.keyPassword
+                enableV1Signing false
+                enableV2Signing true
+                enableV3Signing true
+            }
+        }
+    }
+
+    buildTypes {
+        debug {
+            applicationIdSuffix ".debug"
+            versionNameSuffix "-debug"
+        }
+        lab {
+            initWith debug
+            applicationIdSuffix ".lab"
+            versionNameSuffix "-lab"
+            matchingFallbacks = ['debug']
+        }
+        release {
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            if (releaseSigningReady) {
+                signingConfig signingConfigs.release
+            }
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_21
+        targetCompatibility JavaVersion.VERSION_21
+    }
+
+    packaging {
+        jniLibs {
+            // Keep any native libs uncompressed + 16 KB page aligned (verified by scripts/check-apk-16kb.py).
+            useLegacyPackaging = false
+        }
+    }
+
+    lint {
+        abortOnError true
+        checkReleaseBuilds true
+    }
+}
+
+kotlin {
+    jvmToolchain(21)
+}
+
+repositories {
+    flatDir{
+        dirs '../capacitor-cordova-android-plugins/src/main/libs', 'libs'
+    }
+}
+
+dependencies {
+    implementation fileTree(include: ['*.jar'], dir: 'libs')
+    implementation "androidx.appcompat:appcompat:$androidxAppCompatVersion"
+    implementation "androidx.core:core:$androidxCoreVersion"
+    implementation "androidx.activity:activity:$androidxActivityVersion"
+    implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"
+    implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
+    implementation project(':capacitor-android')
+    testImplementation "junit:junit:$junitVersion"
+    androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
+    androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"
+    implementation project(':capacitor-cordova-android-plugins')
+}
+
+apply from: 'capacitor.build.gradle'
+
+// AGP MergeSourceSetFolders automatically gunzips *.gz files in assets/ and strips the .gz suffix.
+// Preserve offline Tesseract *.gz payloads verbatim so Capacitor WebViewLocalServer serves
+// /ocr/eng.traineddata.gz and /ocr/tesseract-core-lstm.wasm.js.gz cleanly on Android without
+// 404s or duplicate uncompressed copies.
+tasks.configureEach { task ->
+    if (task.name ==~ /^merge.*Assets$/) {
+        task.doLast {
+            def preservedGzNames = ['eng.traineddata.gz', 'tesseract-core-lstm.wasm.js.gz']
+            def outDir = task.outputDir.get().asFile
+            def destOcrDir = new File(outDir, 'public/ocr')
+            preservedGzNames.each { gzName ->
+                def srcGz = file("src/main/assets/public/ocr/${gzName}")
+                if (srcGz.isFile()) {
+                    destOcrDir.mkdirs()
+                    def strippedName = gzName.substring(0, gzName.length() - 3)
+                    def gunzipped = new File(destOcrDir, strippedName)
+                    if (gunzipped.exists()) {
+                        gunzipped.delete()
+                    }
+                    srcGz.withInputStream { input ->
+                        new File(destOcrDir, gzName).withOutputStream { output ->
+                            output << input
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+

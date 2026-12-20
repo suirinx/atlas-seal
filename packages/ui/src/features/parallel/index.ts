@@ -1,0 +1,1 @@
+export { ParallelFootprintsView } from './ParallelFootprintsView'

@@ -1,0 +1,14 @@
+@import "tailwindcss";
+@import "@atlas-seal/ui/tokens.css";
+@source "../../../packages/ui/src";
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans SC', sans-serif;
+  background: var(--bg-canvas);
+  color: var(--ink-primary);
+}

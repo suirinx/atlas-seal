@@ -1,0 +1,1451 @@
+/* 星篆 · AtlasSeal — Visa Wallet Feature Stylesheet
+ * Scoped with .asv-* prefix; supports Nocturne Gold & Parchment Ledger themes (WCAG AA >= 4.5:1)
+ * and responsive Desktop (>=1024px) & Mobile (390px, >=48px touch targets).
+ */
+
+.asv-root {
+  --asv-bg: #0b1020;
+  --asv-surface: #131c33;
+  --asv-elevated: #1b2744;
+  --asv-surface-soft: #10182c;
+  --asv-border: rgba(229, 185, 92, 0.24);
+  --asv-border-strong: rgba(229, 185, 92, 0.48);
+  --asv-ink: #f3efe6;
+  --asv-ink-2: #c5cfe3;
+  --asv-ink-muted: #a6b1c9;
+  --asv-gold: #e5b95c;
+  --asv-gold-bright: #f6d78b;
+  --asv-gold-soft: rgba(229, 185, 92, 0.16);
+  --asv-on-gold: #0b1020;
+  --asv-cinnabar: #f27463;
+  --asv-cinnabar-solid: #c83e2b;
+  --asv-cinnabar-bg: rgba(200, 62, 43, 0.22);
+  --asv-emerald: #52cc9e;
+  --asv-emerald-bg: rgba(47, 143, 107, 0.2);
+  --asv-warn: #f6c453;
+  --asv-warn-bg: rgba(229, 185, 92, 0.18);
+  --asv-info: #7ab8ff;
+  --asv-info-bg: rgba(82, 151, 232, 0.2);
+  --asv-shadow: 0 14px 36px rgba(3, 7, 18, 0.48);
+  --asv-serif: Georgia, 'Noto Serif SC', 'Songti SC', 'SimSun', serif;
+  --asv-sans: system-ui, -apple-system, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --asv-mono: ui-monospace, 'Cascadia Mono', 'SFMono-Regular', Menlo, Consolas, monospace;
+
+  color: var(--asv-ink);
+  font-family: var(--asv-sans);
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding-bottom: 1.5rem;
+}
+
+.asv-root[data-as-theme='parchment'] {
+  --asv-bg: #f7f2e8;
+  --asv-surface: #efe7d6;
+  --asv-elevated: #faf6ed;
+  --asv-surface-soft: #e7decb;
+  --asv-border: #cbbca0;
+  --asv-border-strong: #9c8660;
+  --asv-ink: #1e2430;
+  --asv-ink-2: #364052;
+  --asv-ink-muted: #4b5567;
+  --asv-gold: #8a5f16;
+  --asv-gold-bright: #754f0f;
+  --asv-gold-soft: rgba(154, 109, 31, 0.14);
+  --asv-on-gold: #ffffff;
+  --asv-cinnabar: #a62617;
+  --asv-cinnabar-solid: #b83322;
+  --asv-cinnabar-bg: rgba(184, 51, 34, 0.12);
+  --asv-emerald: #19664a;
+  --asv-emerald-bg: rgba(25, 102, 74, 0.12);
+  --asv-warn: #855208;
+  --asv-warn-bg: rgba(154, 109, 31, 0.15);
+  --asv-info: #1d4f8a;
+  --asv-info-bg: rgba(29, 79, 138, 0.12);
+  --asv-shadow: 0 10px 26px rgba(42, 33, 18, 0.14);
+}
+
+.asv-root *,
+.asv-root *::before,
+.asv-root *::after {
+  box-sizing: border-box;
+}
+
+.asv-tnum {
+  font-variant-numeric: tabular-nums;
+}
+
+.asv-mono {
+  font-family: var(--asv-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Header & Toolbar */
+.asv-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 1rem 1.125rem;
+  border-radius: 1rem;
+  background: var(--asv-surface);
+  border: 1px solid var(--asv-border);
+}
+
+.asv-header-title-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.asv-title-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.asv-title {
+  margin: 0;
+  font-family: var(--asv-serif);
+  font-size: 1.35rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  color: var(--asv-ink);
+}
+
+.asv-subtitle {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--asv-ink-muted);
+}
+
+.asv-header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+/* Buttons */
+.asv-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  min-height: 44px;
+  padding: 0.5rem 0.9rem;
+  border-radius: 0.7rem;
+  border: 1px solid var(--asv-border);
+  background: var(--asv-elevated);
+  color: var(--asv-ink);
+  font-family: var(--asv-sans);
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.2;
+  cursor: pointer;
+  transition: transform 0.16s ease, border-color 0.16s ease, background-color 0.16s ease;
+  white-space: nowrap;
+}
+
+.asv-btn:hover:not(:disabled) {
+  border-color: var(--asv-border-strong);
+  transform: translateY(-1px);
+}
+
+.asv-btn:focus-visible {
+  outline: 2px solid var(--asv-gold);
+  outline-offset: 2px;
+}
+
+.asv-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.asv-btn-primary {
+  background: var(--asv-gold);
+  color: var(--asv-on-gold);
+  border-color: var(--asv-gold);
+}
+
+.asv-btn-primary:hover:not(:disabled) {
+  filter: brightness(1.06);
+  border-color: var(--asv-gold-bright);
+}
+
+.asv-btn-danger {
+  background: var(--asv-cinnabar-bg);
+  color: var(--asv-cinnabar);
+  border-color: var(--asv-cinnabar);
+}
+
+.asv-btn-ghost {
+  background: transparent;
+  border-color: transparent;
+  color: var(--asv-ink-2);
+}
+
+.asv-btn-ghost:hover:not(:disabled) {
+  background: var(--asv-gold-soft);
+  color: var(--asv-ink);
+}
+
+.asv-btn-sm {
+  min-height: 38px;
+  padding: 0.35rem 0.7rem;
+  font-size: 0.8125rem;
+}
+
+.asv-btn-icon {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0.5rem;
+}
+
+/* Badges & Pills */
+.asv-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.25rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  border: 1px solid var(--asv-border);
+  background: var(--asv-elevated);
+  color: var(--asv-ink-2);
+}
+
+.asv-pill-gold {
+  background: var(--asv-gold-soft);
+  color: var(--asv-gold-bright);
+  border-color: var(--asv-border-strong);
+}
+
+.asv-pill-ok {
+  background: var(--asv-emerald-bg);
+  color: var(--asv-emerald);
+  border-color: transparent;
+}
+
+.asv-pill-warn {
+  background: var(--asv-warn-bg);
+  color: var(--asv-warn);
+  border-color: transparent;
+}
+
+.asv-pill-danger {
+  background: var(--asv-cinnabar-bg);
+  color: var(--asv-cinnabar);
+  border-color: transparent;
+}
+
+.asv-pill-info {
+  background: var(--asv-info-bg);
+  color: var(--asv-info);
+  border-color: transparent;
+}
+
+/* Banners */
+.asv-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65rem;
+  padding: 0.75rem 1rem;
+  border-radius: 0.8rem;
+  border: 1px solid var(--asv-border);
+  background: var(--asv-surface);
+  font-size: 0.85rem;
+  line-height: 1.45;
+  color: var(--asv-ink);
+}
+
+.asv-banner-warn {
+  background: var(--asv-warn-bg);
+  border-color: var(--asv-border-strong);
+  color: var(--asv-ink);
+}
+
+.asv-banner-danger {
+  background: var(--asv-cinnabar-bg);
+  border-color: var(--asv-cinnabar);
+  color: var(--asv-ink);
+}
+
+/* Sub-navigation Tabs */
+.asv-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  padding: 0.35rem;
+  border-radius: 0.85rem;
+  background: var(--asv-surface);
+  border: 1px solid var(--asv-border);
+}
+
+.asv-tab {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-height: 48px;
+  padding: 0.45rem 0.7rem;
+  border-radius: 0.6rem;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--asv-ink-muted);
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: normal;
+  text-align: center;
+  line-height: 1.25;
+  transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+}
+
+.asv-tab > svg {
+  flex-shrink: 0;
+}
+
+.asv-tab:hover {
+  color: var(--asv-ink);
+  background: var(--asv-gold-soft);
+}
+
+.asv-tab[aria-selected='true'] {
+  background: var(--asv-elevated);
+  color: var(--asv-gold-bright);
+  border-color: var(--asv-border-strong);
+}
+
+/* Alerts Strip */
+.asv-alerts-strip {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.85rem 1rem;
+  border-radius: 0.9rem;
+  background: var(--asv-surface);
+  border: 1px solid var(--asv-border);
+}
+
+.asv-alerts-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--asv-ink);
+}
+
+.asv-alert-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 0.5rem;
+}
+
+.asv-alert-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+  padding: 0.6rem 0.75rem;
+  border-radius: 0.65rem;
+  background: var(--asv-elevated);
+  border: 1px solid var(--asv-border);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+
+.asv-alert-item[data-severity='expired'],
+.asv-alert-item[data-severity='urgent_7d'] {
+  border-color: var(--asv-cinnabar);
+  background: var(--asv-cinnabar-bg);
+}
+
+.asv-alert-item[data-severity='soon_30d'],
+.asv-alert-item[data-severity='passport_180d'] {
+  border-color: var(--asv-border-strong);
+  background: var(--asv-warn-bg);
+}
+
+.asv-alert-title {
+  font-weight: 700;
+  color: var(--asv-ink);
+}
+
+.asv-alert-msg {
+  color: var(--asv-ink-2);
+  font-size: 0.78rem;
+  margin-top: 0.15rem;
+}
+
+/* Stacked Visa Card Deck */
+.asv-deck-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(260px, 0.9fr);
+  gap: 1.25rem;
+  align-items: start;
+}
+
+.asv-deck-stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.asv-deck-stack {
+  position: relative;
+  width: 100%;
+  max-width: 560px;
+  margin: 0 auto;
+  perspective: 1200px;
+}
+
+.asv-deck-slot {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease;
+  transform-origin: center top;
+  will-change: transform;
+}
+
+.asv-deck-slot-active {
+  z-index: 30;
+  cursor: default;
+}
+
+.asv-deck-slot-peeking {
+  cursor: pointer;
+}
+
+.asv-deck-slot-peeking:hover {
+  filter: brightness(1.04);
+}
+
+.asv-card-flip-scene {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1.586 / 1;
+  min-height: 248px;
+  transform-style: preserve-3d;
+  transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.asv-card-flip-scene[data-flipped='true'] {
+  transform: rotateY(180deg);
+}
+
+.asv-card-side {
+  position: absolute;
+  inset: 0;
+  border-radius: 1rem;
+  overflow: hidden;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  box-shadow: var(--asv-shadow);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+}
+
+.asv-card-side-back {
+  transform: rotateY(180deg);
+  background: var(--asv-elevated);
+  border-color: var(--asv-border-strong);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 1rem 1.1rem;
+  color: var(--asv-ink);
+}
+
+/* Holographic Shimmer Overlay */
+.asv-card-shimmer {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  opacity: var(--asv-shimmer-opacity, 0.22);
+  background:
+    radial-gradient(
+      circle at var(--asv-spot-x, 50%) var(--asv-spot-y, 35%),
+      rgba(255, 245, 210, 0.42) 0%,
+      rgba(229, 185, 92, 0.16) 24%,
+      rgba(94, 214, 198, 0.12) 45%,
+      transparent 70%
+    ),
+    linear-gradient(
+      var(--asv-shimmer-angle, 125deg),
+      transparent 18%,
+      rgba(255, 243, 196, 0.18) 38%,
+      rgba(130, 215, 255, 0.14) 50%,
+      rgba(245, 190, 120, 0.16) 62%,
+      transparent 82%
+    );
+  mix-blend-mode: soft-light;
+  transition: opacity 0.25s ease;
+}
+
+/* Visa Card Face Internal Layout */
+.asv-face {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 0.9rem 1rem 0.75rem;
+  overflow: hidden;
+  user-select: none;
+}
+
+.asv-face-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.asv-face-watermark {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  z-index: 1;
+  font-family: var(--asv-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  transform: rotate(-16deg);
+  opacity: 0.11;
+  white-space: nowrap;
+}
+
+.asv-face-content {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  height: 100%;
+  gap: 0.4rem;
+}
+
+.asv-face-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.5rem;
+  border-bottom: 1px solid currentColor;
+  border-bottom-color: rgba(128, 128, 128, 0.28);
+  padding-bottom: 0.35rem;
+}
+
+.asv-face-country {
+  font-family: var(--asv-serif);
+  font-size: 0.92rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  line-height: 1.2;
+}
+
+.asv-face-sub {
+  font-size: 0.68rem;
+  letter-spacing: 0.08em;
+  opacity: 0.85;
+  margin-top: 0.1rem;
+}
+
+.asv-face-visano {
+  font-family: var(--asv-mono);
+  font-size: 0.88rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.asv-face-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.35rem 0.6rem;
+}
+
+.asv-face-field {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.asv-face-label {
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  opacity: 0.78;
+}
+
+.asv-face-val {
+  font-size: 0.78rem;
+  font-weight: 700;
+  line-height: 1.25;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.asv-face-mrz {
+  margin-top: auto;
+  padding-top: 0.3rem;
+  border-top: 1px dashed rgba(128, 128, 128, 0.3);
+  font-family: var(--asv-mono);
+  font-size: 0.62rem;
+  letter-spacing: 0.06em;
+  line-height: 1.35;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  opacity: 0.9;
+}
+
+.asv-face-archive-tag {
+  font-family: var(--asv-mono);
+  font-size: 0.56rem;
+  letter-spacing: 0.14em;
+  opacity: 0.72;
+  text-transform: uppercase;
+}
+
+.asv-face-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.45rem;
+  flex-wrap: nowrap;
+}
+
+.asv-face-doc-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.12rem 0.45rem;
+  border-radius: 999px;
+  font-family: var(--asv-sans);
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  flex-shrink: 0;
+  background: rgba(18, 30, 52, 0.12);
+  color: inherit;
+  border: 1px solid rgba(18, 30, 52, 0.28);
+}
+
+.asv-style-au_nz .asv-face-doc-badge,
+.asv-style-generic .asv-face-doc-badge {
+  background: rgba(246, 215, 139, 0.16);
+  color: #f6d78b;
+  border-color: rgba(246, 215, 139, 0.44);
+}
+
+/* Distinct non-counterfeit style themes (all high contrast >= 4.5:1) */
+.asv-style-us {
+  background: linear-gradient(140deg, #f9f3e4 0%, #ede4ce 55%, #e3d6be 100%);
+  color: #162238;
+}
+.asv-style-us .asv-face-visano {
+  color: #9e1c1c;
+}
+
+.asv-style-schengen {
+  background: linear-gradient(138deg, #ecf5ef 0%, #ddece2 52%, #e8e2c9 100%);
+  color: #122923;
+}
+.asv-style-schengen .asv-face-visano {
+  color: #134a3a;
+}
+
+.asv-style-jp {
+  background: linear-gradient(142deg, #fbf4ec 0%, #f4e6d8 58%, #ebd9c8 100%);
+  color: #24191e;
+}
+.asv-style-jp .asv-face-visano {
+  color: #8f2232;
+}
+
+.asv-style-uk {
+  background: linear-gradient(140deg, #f3eff7 0%, #e7dfef 55%, #dfd2e8 100%);
+  color: #1e1730;
+}
+.asv-style-uk .asv-face-visano {
+  color: #5b226b;
+}
+
+.asv-style-ca {
+  background: linear-gradient(140deg, #f8f2ee 0%, #ebe1dc 52%, #dce7e8 100%);
+  color: #1b222c;
+}
+.asv-style-ca .asv-face-visano {
+  color: #9c1f24;
+}
+
+.asv-style-au_nz {
+  background: linear-gradient(140deg, #102033 0%, #152c44 55%, #12363d 100%);
+  color: #f3f6fa;
+}
+.asv-style-au_nz .asv-face-visano {
+  color: #f6d78b;
+}
+
+.asv-style-kr {
+  background: linear-gradient(140deg, #eef4f6 0%, #dfe9ee 55%, #e4e8f3 100%);
+  color: #152236;
+}
+.asv-style-kr .asv-face-visano {
+  color: #1a4778;
+}
+
+.asv-style-generic {
+  background: linear-gradient(140deg, #161f36 0%, #1d2a47 58%, #252b3f 100%);
+  color: #f3efe6;
+}
+.asv-style-generic .asv-face-visano {
+  color: #f6d78b;
+}
+
+/* Card Back Details */
+.asv-back-top {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+}
+
+.asv-ring-wrap {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.asv-back-stats {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.45rem 0.7rem;
+}
+
+.asv-back-kv {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.asv-back-k {
+  font-size: 0.68rem;
+  color: var(--asv-ink-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.asv-back-v {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--asv-ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.asv-back-notes {
+  font-size: 0.78rem;
+  color: var(--asv-ink-2);
+  background: var(--asv-surface);
+  border: 1px solid var(--asv-border);
+  border-radius: 0.5rem;
+  padding: 0.4rem 0.6rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.asv-back-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+}
+
+/* Card Control Strip & Side Index */
+.asv-deck-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+.asv-card-index {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  padding: 0.9rem;
+  border-radius: 1rem;
+  background: var(--asv-surface);
+  border: 1px solid var(--asv-border);
+}
+
+.asv-index-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  min-height: 48px;
+  padding: 0.55rem 0.75rem;
+  border-radius: 0.7rem;
+  border: 1px solid var(--asv-border);
+  background: var(--asv-elevated);
+  color: var(--asv-ink);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.16s ease, background-color 0.16s ease;
+}
+
+.asv-index-item[data-active='true'] {
+  border-color: var(--asv-gold);
+  background: var(--asv-gold-soft);
+}
+
+.asv-index-meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.asv-index-title {
+  font-size: 0.85rem;
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.asv-index-sub {
+  font-size: 0.75rem;
+  color: var(--asv-ink-muted);
+}
+
+/* PIN Lock Screen */
+.asv-pin-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 420px) minmax(0, 1fr);
+  gap: 1.25rem;
+  align-items: start;
+}
+
+.asv-pin-card {
+  position: relative;
+  padding: 1.5rem 1.25rem;
+  border-radius: 1.15rem;
+  background:
+    radial-gradient(circle at top right, var(--asv-gold-soft), transparent 55%),
+    var(--asv-surface);
+  border: 1px solid var(--asv-border-strong);
+  box-shadow: var(--asv-shadow);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 0.9rem;
+}
+
+.asv-pin-crest {
+  width: 58px;
+  height: 58px;
+  border-radius: 999px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--asv-gold-soft);
+  border: 1.5px solid var(--asv-gold);
+  color: var(--asv-gold-bright);
+}
+
+.asv-pin-dots {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  min-height: 28px;
+}
+
+.asv-pin-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 999px;
+  border: 1.5px solid var(--asv-border-strong);
+  background: transparent;
+  transition: background-color 0.15s ease, transform 0.15s ease;
+}
+
+.asv-pin-dot[data-filled='true'] {
+  background: var(--asv-gold);
+  border-color: var(--asv-gold);
+  transform: scale(1.1);
+}
+
+.asv-keypad {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(64px, 84px));
+  gap: 0.55rem;
+  justify-content: center;
+}
+
+.asv-key {
+  min-height: 48px;
+  border-radius: 0.75rem;
+  border: 1px solid var(--asv-border);
+  background: var(--asv-elevated);
+  color: var(--asv-ink);
+  font-size: 1.1rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 0.14s ease, border-color 0.14s ease;
+}
+
+.asv-key:hover:not(:disabled) {
+  border-color: var(--asv-gold);
+  background: var(--asv-gold-soft);
+}
+
+.asv-recovery-box {
+  width: 100%;
+  padding: 0.85rem;
+  border-radius: 0.75rem;
+  border: 1.5px dashed var(--asv-gold);
+  background: var(--asv-elevated);
+  font-family: var(--asv-mono);
+  font-size: 0.95rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-align: center;
+  color: var(--asv-gold-bright);
+  word-break: break-all;
+}
+
+/* Forms & Inputs */
+.asv-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.asv-field-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.asv-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  min-width: 0;
+}
+
+.asv-field-full {
+  grid-column: 1 / -1;
+}
+
+.asv-label {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--asv-ink-2);
+}
+
+.asv-input,
+.asv-select,
+.asv-textarea {
+  width: 100%;
+  min-height: 44px;
+  padding: 0.55rem 0.75rem;
+  border-radius: 0.65rem;
+  border: 1px solid var(--asv-border);
+  background: var(--asv-elevated);
+  color: var(--asv-ink);
+  font-family: var(--asv-sans);
+  font-size: 0.875rem;
+}
+
+.asv-textarea {
+  min-height: 88px;
+  resize: vertical;
+}
+
+.asv-input:focus,
+.asv-select:focus,
+.asv-textarea:focus {
+  outline: 2px solid var(--asv-gold);
+  outline-offset: 1px;
+  border-color: var(--asv-gold);
+}
+
+.asv-checkbox-row {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-height: 44px;
+  font-size: 0.875rem;
+  color: var(--asv-ink);
+  cursor: pointer;
+}
+
+.asv-checkbox-row input[type='checkbox'] {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--asv-gold);
+}
+
+/* Panels (Schengen, Scanner, Visa-Free) */
+.asv-panel {
+  padding: 1rem 1.125rem;
+  border-radius: 1rem;
+  background: var(--asv-surface);
+  border: 1px solid var(--asv-border);
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.asv-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 0.65rem;
+}
+
+.asv-kpi {
+  padding: 0.75rem 0.9rem;
+  border-radius: 0.8rem;
+  background: var(--asv-elevated);
+  border: 1px solid var(--asv-border);
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.asv-kpi-label {
+  font-size: 0.74rem;
+  color: var(--asv-ink-muted);
+}
+
+.asv-kpi-value {
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: var(--asv-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.asv-progress-bar {
+  width: 100%;
+  height: 10px;
+  border-radius: 999px;
+  background: var(--asv-surface-soft);
+  overflow: hidden;
+  border: 1px solid var(--asv-border);
+}
+
+.asv-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--asv-emerald);
+  transition: width 0.3s ease;
+}
+
+.asv-progress-fill[data-state='warn'] {
+  background: var(--asv-gold);
+}
+
+.asv-progress-fill[data-state='danger'] {
+  background: var(--asv-cinnabar-solid);
+}
+
+.asv-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.asv-list-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.6rem 0.8rem;
+  border-radius: 0.7rem;
+  background: var(--asv-elevated);
+  border: 1px solid var(--asv-border);
+  font-size: 0.84rem;
+}
+
+/* Visa-Free Map & Passport Cover Card */
+.asv-vf-header-card {
+  display: grid;
+  grid-template-columns: 180px minmax(0, 1fr);
+  gap: 1rem;
+  padding: 1rem;
+  border-radius: 1rem;
+  background: var(--asv-surface);
+  border: 1px solid var(--asv-border);
+  align-items: center;
+}
+
+.asv-passport-mini {
+  aspect-ratio: 0.74 / 1;
+  border-radius: 0.75rem;
+  padding: 0.85rem 0.75rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  text-align: center;
+  color: #f6d78b;
+  border: 1.5px solid rgba(229, 185, 92, 0.55);
+  box-shadow: var(--asv-shadow);
+}
+
+.asv-vf-map-wrap {
+  border-radius: 0.9rem;
+  overflow: hidden;
+  border: 1px solid var(--asv-border);
+  background: var(--asv-elevated);
+  min-height: 240px;
+}
+
+.asv-vf-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.asv-vf-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 0.6rem;
+  max-height: 360px;
+  overflow-y: auto;
+  padding-right: 0.2rem;
+}
+
+.asv-vf-dest {
+  padding: 0.65rem 0.75rem;
+  border-radius: 0.7rem;
+  background: var(--asv-elevated);
+  border: 1px solid var(--asv-border);
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.asv-empty {
+  padding: 2rem 1.25rem;
+  border-radius: 1rem;
+  background: var(--asv-surface);
+  border: 1px dashed var(--asv-border-strong);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.8rem;
+  color: var(--asv-ink-muted);
+}
+
+/* Diagnostics badges */
+.asv-diag-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+@keyframes asv-spin-kf {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.asv-spin {
+  animation: asv-spin-kf 1s linear infinite;
+}
+
+/* Visa Archival Attachment Section & Document Preview Modal */
+.asv-doc-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  padding: 0.9rem 1rem;
+  border-radius: 0.85rem;
+  background: var(--asv-surface);
+  border: 1px solid var(--asv-border-strong);
+}
+
+.asv-doc-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.asv-doc-section-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--asv-ink);
+}
+
+.asv-doc-dropzone {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.85rem 0.95rem;
+  border-radius: 0.75rem;
+  border: 1.5px dashed var(--asv-border-strong);
+  background: var(--asv-elevated);
+}
+
+.asv-doc-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.75rem 0.9rem;
+  border-radius: 0.75rem;
+  border: 1px solid var(--asv-border-strong);
+  background: var(--asv-elevated);
+}
+
+.asv-doc-summary-main {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  min-width: 0;
+  flex: 1 1 200px;
+}
+
+.asv-doc-icon-box {
+  width: 42px;
+  height: 42px;
+  border-radius: 0.65rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  background: var(--asv-gold-soft);
+  border: 1px solid var(--asv-border-strong);
+  color: var(--asv-gold-bright);
+}
+
+.asv-doc-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.asv-doc-filename {
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: var(--asv-ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.asv-doc-pills {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.asv-doc-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.asv-doc-preview-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.asv-doc-meta-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  padding: 0.75rem 0.95rem;
+  border-radius: 0.8rem;
+  background: var(--asv-surface);
+  border: 1px solid var(--asv-border);
+}
+
+.asv-doc-stage {
+  position: relative;
+  width: 100%;
+  min-height: 280px;
+  border-radius: 0.85rem;
+  border: 1px solid var(--asv-border);
+  background: var(--asv-surface-soft);
+  overflow: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.75rem;
+}
+
+.asv-doc-stage[data-zoom='actual'] {
+  align-items: flex-start;
+  justify-content: flex-start;
+  max-height: 64vh;
+}
+
+.asv-doc-img {
+  display: block;
+  max-width: 100%;
+  max-height: 62vh;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  border-radius: 0.45rem;
+  box-shadow: var(--asv-shadow);
+}
+
+.asv-doc-img[data-zoom='actual'] {
+  max-width: none;
+  max-height: none;
+}
+
+.asv-doc-pdf-frame {
+  width: 100%;
+  height: min(64vh, 620px);
+  min-height: 360px;
+  border: 0;
+  border-radius: 0.55rem;
+  background: var(--asv-elevated);
+  display: block;
+}
+
+.asv-doc-pdf-fallback {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 0.75rem;
+  padding: 2rem 1.25rem;
+  width: 100%;
+  min-height: 240px;
+  border-radius: 0.75rem;
+  background: var(--asv-elevated);
+  border: 1px dashed var(--asv-border-strong);
+  color: var(--asv-ink);
+}
+
+.asv-doc-footer-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+}
+
+.asv-index-badges {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  flex-shrink: 0;
+}
+
+/* Responsive Mobile (390px) */
+@media (max-width: 900px) {
+  .asv-deck-layout,
+  .asv-pin-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 600px) {
+  .asv-header {
+    padding: 0.85rem;
+  }
+
+  .asv-btn,
+  .asv-tab,
+  .asv-input,
+  .asv-select {
+    min-height: 48px;
+  }
+
+  .asv-field-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .asv-vf-header-card {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .asv-passport-mini {
+    max-width: 160px;
+    margin: 0 auto;
+  }
+
+  .asv-card-flip-scene {
+    aspect-ratio: auto;
+    min-height: 268px;
+  }
+
+  .asv-face {
+    padding: 0.75rem 0.8rem 0.65rem;
+  }
+
+  .asv-face-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

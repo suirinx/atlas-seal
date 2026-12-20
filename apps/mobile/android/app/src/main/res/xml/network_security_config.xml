@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  AtlasSeal Android Network Security Configuration:
+  - Default policy: HTTPS-only everywhere (cleartextTrafficPermitted="false").
+  - Explicit loopback cleartext permission for local diagnostics/testing.
+  - Android NSC domain-config cannot declare CIDR blocks; same-Wi-Fi LAN sync
+    to RFC1918 private IPv4 ranges (10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16,
+    localhost, 127.0.0.1) is strictly validated and executed by LanTransferPlugin
+    without weakening global HTTPS-only protection for WebView or any other stack.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="false">localhost</domain>
+        <domain includeSubdomains="false">127.0.0.1</domain>
+    </domain-config>
+</network-security-config>

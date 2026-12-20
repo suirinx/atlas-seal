@@ -1,0 +1,47 @@
+{
+  "name": "atlas-seal-workspace",
+  "version": "1.0.0",
+  "private": true,
+  "description": "星篆 · AtlasSeal — Local-first bilingual cross-platform travel archive (Windows EXE + Android APK + Web)",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "typecheck": "tsc --noEmit -p packages/core/tsconfig.json && tsc --noEmit -p packages/storage/tsconfig.json && tsc --noEmit -p packages/sync/tsconfig.json && tsc --noEmit -p packages/ui/tsconfig.json && npm --workspace apps/web run typecheck && npm --workspace apps/desktop run typecheck",
+    "test": "vitest run",
+    "build:web": "npm --workspace apps/web run build",
+    "build:desktop": "npm --workspace apps/desktop run build",
+    "test:e2e:web": "npm --workspace apps/web run test:e2e",
+    "test:e2e:desktop": "npm --workspace apps/desktop run test:e2e",
+    "pack:desktop:dir": "npm --workspace apps/desktop run pack:dir",
+    "smoke:desktop:packaged": "npm --workspace apps/desktop run smoke:packaged",
+    "dist:win": "npm --workspace apps/desktop run dist:win",
+    "sync:mobile": "npm run build:web && npm --workspace apps/mobile run cap:sync",
+    "verify:guards": "node scripts/guard-sensitive-files.mjs && node scripts/check-clean-room.mjs && node scripts/verify-icons.mjs --desktop --android --require-monochrome",
+    "check:budgets": "node scripts/check-perf-budgets.mjs",
+    "perf:bench": "node scripts/perf-benchmark.mjs",
+    "verify:l1": "npm run verify:guards && npm run typecheck && npm test",
+    "verify:l2": "npm run verify:l1 && npm run build:web && node scripts/check-perf-budgets.mjs --web && npm run build:desktop && node scripts/check-perf-budgets.mjs --desktop-out && npm run test:e2e:web && npm run test:e2e:desktop",
+    "verify:l3": "npm run verify:l2 && npm run dist:win && npm run smoke:desktop:packaged && node scripts/check-perf-budgets.mjs --desktop-packaged && npm run perf:bench"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.0",
+    "@types/node": "^24.0.0",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "lucide-react": "^1.89.0",
+    "qrcode": "^1.5.4",
+    "@types/qrcode": "^1.5.6",
+    "jsqr": "^1.4.0",
+    "fflate": "^0.8.4",
+    "tesseract.js": "^7.0.0",
+    "topojson-client": "^3.1.0",
+    "@types/topojson-client": "^3.1.5",
+    "world-atlas": "^2.0.2",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2"
+  }
+}

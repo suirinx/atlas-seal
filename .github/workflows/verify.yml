@@ -1,0 +1,39 @@
+name: Common Guard Verification
+
+on:
+  workflow_call:
+  push:
+    branches:
+      - main
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verify-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  guard-scan:
+    name: Sensitive-File, Clean-Room & Multi-Platform Icon Guards
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+
+      - name: Run canonical sensitive-file and secret-pattern guard
+        run: node scripts/guard-sensitive-files.mjs
+
+      - name: Run clean-room hygiene scanner
+        run: node scripts/check-clean-room.mjs
+
+      - name: Verify Desktop & Android icons (monochrome required)
+        run: node scripts/verify-icons.mjs --desktop --android --require-monochrome

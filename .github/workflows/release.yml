@@ -1,0 +1,520 @@
+name: "AtlasSeal Release"
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: atlas-seal-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    name: Verify Monorepo CI
+    uses: ./.github/workflows/ci.yml
+    permissions:
+      contents: read
+
+  build-windows:
+    name: Package Windows EXE (5/5 Fuses), Perf Budgets, Fused Smoke & SLSA
+    needs: verify
+    runs-on: windows-latest
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+      channel: ${{ steps.verify_win.outputs.channel }}
+      signing_status: ${{ steps.verify_win.outputs.signing_status }}
+      asar_bytes: ${{ steps.verify_win.outputs.asar_bytes }}
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          cache: 'npm'
+
+      - name: Read & verify version
+        id: meta
+        run: |
+          $rootVersion = (node -p "require('./package.json').version").Trim()
+          $version = (node -p "require('./apps/desktop/package.json').version").Trim()
+          if ($rootVersion -ne $version) {
+            throw "Root package.json version '$rootVersion' does not match apps/desktop/package.json version '$version'."
+          }
+          if ($env:GITHUB_REF -like 'refs/tags/v*' -and $env:GITHUB_REF_NAME -ne "v$version") {
+            throw "Tag '$($env:GITHUB_REF_NAME)' does not match apps/desktop/package.json version 'v$version'."
+          }
+          Add-Content -Path $env:GITHUB_OUTPUT -Value "version=$version"
+
+      - name: Install workspace dependencies
+        run: npm ci
+
+      - name: Build & Package Windows NSIS + Portable EXE
+        run: npm run dist:win
+
+      - name: Run Fused Packaged Smoke Probe
+        run: npm run smoke:desktop:packaged
+
+      - name: Enforce Packaged Windows EXE & ASAR Performance Budgets
+        run: node scripts/check-perf-budgets.mjs --desktop-packaged
+
+      - name: Verify Authenticode Status, SHA256SUMS.txt, receipt.json & Release Identity
+        id: verify_win
+        env:
+          ALLOW_UNSIGNED_RELEASE: ${{ vars.ALLOW_UNSIGNED_RELEASE || 'false' }}
+          PKG_VERSION: ${{ steps.meta.outputs.version }}
+          GITHUB_SHA: ${{ github.sha }}
+          CI_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          if ($env:PKG_VERSION -notmatch '^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$') {
+            throw "Invalid package version format '$($env:PKG_VERSION)'."
+          }
+          $version = $env:PKG_VERSION
+          $commit = $env:GITHUB_SHA
+          $ciRunUrl = $env:CI_RUN_URL
+          $relDir = (Resolve-Path ".\apps\desktop\release").Path
+          $setup = Get-Item -LiteralPath (Join-Path $relDir "AtlasSeal-Setup-$version.exe")
+          $portable = Get-Item -LiteralPath (Join-Path $relDir "AtlasSeal-$version-portable.exe")
+          $asar = Get-Item -LiteralPath (Join-Path $relDir "win-unpacked\resources\app.asar")
+          $files = @($setup, $portable)
+          $sums = @()
+          $arts = @()
+          foreach ($f in $files) {
+            $h = (Get-FileHash -LiteralPath $f.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+            $sig = Get-AuthenticodeSignature -FilePath $f.FullName
+            $statusStr = [string]$sig.Status
+            if ($statusStr -ne 'Valid' -and $statusStr -ne 'NotSigned') {
+              throw "Artifact '$($f.Name)' has invalid Authenticode signature status '$statusStr'."
+            }
+            $sums += "$h  $($f.Name)"
+            $arts += [ordered]@{
+              name = $f.Name
+              platform = "win32-x64"
+              bytes = $f.Length
+              sha256 = $h
+              authenticodeStatus = $statusStr
+            }
+          }
+          if ($arts[0].authenticodeStatus -ne $arts[1].authenticodeStatus) {
+            throw "Installer and portable EXE must share the same Authenticode status."
+          }
+          $allSigned = $arts[0].authenticodeStatus -eq 'Valid'
+          if (-not $allSigned -and $env:GITHUB_REF -like 'refs/tags/v*' -and $env:ALLOW_UNSIGNED_RELEASE -ne 'true') {
+            throw "Release artifacts are unsigned and vars.ALLOW_UNSIGNED_RELEASE != 'true'."
+          }
+          $signingStatus = if ($allSigned) {
+            'signed-valid'
+          } elseif ($env:GITHUB_REF -like 'refs/tags/v*') {
+            'unsigned-explicitly-allowed'
+          } else {
+            'unsigned-non-tag-build'
+          }
+
+          $utf8 = [System.Text.UTF8Encoding]::new($false)
+          [System.IO.File]::WriteAllText((Join-Path $relDir "SHA256SUMS.txt"), ($sums -join "`n") + "`n", $utf8)
+          $channel = if ($env:GITHUB_REF -like 'refs/tags/v*-*') { 'lab' } else { 'production' }
+          $receipt = [ordered]@{
+            schemaVersion = 2
+            productId = "app.atlasseal.travel"
+            appName = "AtlasSeal"
+            appSlug = "atlas-seal"
+            channel = $channel
+            version = $version
+            commit = $commit
+            ciRunUrl = $ciRunUrl
+            builtAt = (Get-Date).ToUniversalTime().ToString("o")
+            platform = "win32-x64"
+            fusesLocked = $true
+            signingStatus = $signingStatus
+            asarBytes = $asar.Length
+            packagedSmoke = "passed"
+            artifacts = $arts
+          }
+          [System.IO.File]::WriteAllText((Join-Path $relDir "receipt.json"), ($receipt | ConvertTo-Json -Depth 6) + "`n", $utf8)
+          node scripts/verify-release-identity.mjs --dir $relDir --expected-version $version --expected-channel $channel --expected-commit $commit
+
+          Add-Content -Path $env:GITHUB_OUTPUT -Value "channel=$channel"
+          Add-Content -Path $env:GITHUB_OUTPUT -Value "signing_status=$signingStatus"
+          Add-Content -Path $env:GITHUB_OUTPUT -Value "asar_bytes=$($asar.Length)"
+
+      - name: Attest Windows Build Provenance (SLSA)
+        if: github.event.repository.private == false || vars.ENABLE_PRIVATE_ATTESTATIONS == 'true'
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: |
+            apps/desktop/release/AtlasSeal-Setup-${{ steps.meta.outputs.version }}.exe
+            apps/desktop/release/AtlasSeal-${{ steps.meta.outputs.version }}-portable.exe
+
+      - name: Upload Windows Release Artifacts
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: atlas-seal-windows-release
+          compression-level: 0
+          if-no-files-found: error
+          path: |
+            apps/desktop/release/AtlasSeal-Setup-${{ steps.meta.outputs.version }}.exe
+            apps/desktop/release/AtlasSeal-${{ steps.meta.outputs.version }}-portable.exe
+            apps/desktop/release/SHA256SUMS.txt
+            apps/desktop/release/receipt.json
+          retention-days: 7
+
+  build-android:
+    name: Build Signed Android R8 APK, 16KB Gate, Perf Budgets & SLSA
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+      version_code: ${{ steps.meta.outputs.version_code }}
+      cert_sha256: ${{ steps.verify_android.outputs.cert_sha256 }}
+      signing_configured: ${{ steps.keystore.outputs.signing_configured }}
+      built: ${{ steps.verify_android.outputs.built }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          cache: 'npm'
+
+      - name: Set up Temurin JDK 21
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Cache Gradle wrapper & dependency caches
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ runner.os }}-gradle-${{ hashFiles('apps/mobile/android/**/*.gradle*', 'apps/mobile/android/gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: |
+            ${{ runner.os }}-gradle-
+
+      - name: Verify Android build.gradle versionName matches release tag
+        id: meta
+        shell: bash
+        run: |
+          set -euo pipefail
+          node -e '
+            const fs = require("node:fs");
+            const gradle = fs.readFileSync("apps/mobile/android/app/build.gradle", "utf8");
+            const nameMatch = gradle.match(/^\s*versionName\s+["'\'']([^"'\'']+)["'\'']/m);
+            const codeMatch = gradle.match(/^\s*versionCode\s+(\d+)/m);
+            if (!nameMatch || !codeMatch) {
+              throw new Error("Could not parse versionName / versionCode from apps/mobile/android/app/build.gradle");
+            }
+            const versionName = nameMatch[1].trim();
+            const versionCode = Number(codeMatch[1]);
+            const pkgVersion = require("./apps/desktop/package.json").version;
+            if (versionName !== pkgVersion) {
+              throw new Error(`Android build.gradle versionName (${versionName}) does not match apps/desktop/package.json (${pkgVersion})`);
+            }
+            const ref = process.env.GITHUB_REF || "";
+            const refName = process.env.GITHUB_REF_NAME || "";
+            if (ref.startsWith("refs/tags/v") && refName !== `v${versionName}`) {
+              throw new Error(`Tag "${refName}" does not match Android build.gradle versionName "v${versionName}"`);
+            }
+            fs.appendFileSync(process.env.GITHUB_OUTPUT, `version=${versionName}\nversion_code=${versionCode}\n`);
+            console.log(`Verified Android versionName=${versionName}, versionCode=${versionCode}`);
+          '
+
+      - name: Decode ephemeral Android release keystore
+        id: keystore
+        shell: bash
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          present=0
+          [ -n "${ANDROID_KEYSTORE_BASE64:-}" ] && present=$((present + 1))
+          [ -n "${ANDROID_KEYSTORE_PASSWORD:-}" ] && present=$((present + 1))
+          [ -n "${ANDROID_KEY_ALIAS:-}" ] && present=$((present + 1))
+          [ -n "${ANDROID_KEY_PASSWORD:-}" ] && present=$((present + 1))
+
+          if [ "$present" -eq 4 ]; then
+            umask 077
+            KEYSTORE_FILE="${RUNNER_TEMP}/release.jks"
+            printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_FILE"
+            echo "keystore_path=${KEYSTORE_FILE}" >> "$GITHUB_OUTPUT"
+            echo "signing_configured=true" >> "$GITHUB_OUTPUT"
+          elif [ "$present" -gt 0 ]; then
+            echo "::error::Partial Android signing secrets detected (${present}/4). Provide all 4 secrets or none on workflow_dispatch." >&2
+            exit 1
+          elif [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            echo "::error::Android release signing secrets (ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD) are required for v* tag releases." >&2
+            exit 1
+          else
+            echo "::notice::Android release signing secrets are not configured; skipping signed Android APK build on workflow_dispatch."
+            echo "keystore_path=" >> "$GITHUB_OUTPUT"
+            echo "signing_configured=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Verify Android adaptive & monochrome icons
+        run: node scripts/verify-icons.mjs --android --require-monochrome
+
+      - name: Install workspace dependencies
+        if: steps.keystore.outputs.signing_configured == 'true'
+        run: npm ci
+
+      - name: Build shared Web bundle
+        if: steps.keystore.outputs.signing_configured == 'true'
+        run: npm run build:web
+
+      - name: Sync Capacitor 8 Android project
+        if: steps.keystore.outputs.signing_configured == 'true'
+        working-directory: apps/mobile
+        run: npx cap sync android
+
+      - name: Lint, Unit Test & Assemble Signed Android Release APK
+        if: steps.keystore.outputs.signing_configured == 'true'
+        working-directory: apps/mobile/android
+        env:
+          ATLAS_SEAL_KEYSTORE_PATH: ${{ steps.keystore.outputs.keystore_path }}
+          ATLAS_SEAL_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ATLAS_SEAL_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ATLAS_SEAL_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          chmod +x ./gradlew
+          sh ./gradlew lintDebug testDebugUnitTest assembleRelease --max-workers=2 --stacktrace
+
+      - name: Verify 16KB Alignment, apksigner, Icons, Budgets & Stage Release APK
+        id: verify_android
+        if: steps.keystore.outputs.signing_configured == 'true'
+        shell: bash
+        env:
+          PKG_VERSION: ${{ steps.meta.outputs.version }}
+          EXPECTED_CERT_SHA256: ${{ vars.ANDROID_EXPECTED_CERT_SHA256 || '' }}
+        run: |
+          set -euo pipefail
+          APK_SRC="apps/mobile/android/app/build/outputs/apk/release/app-release.apk"
+          if [ ! -f "$APK_SRC" ]; then
+            echo "::error::Expected release APK not found at ${APK_SRC}" >&2
+            exit 1
+          fi
+
+          python3 scripts/check-apk-16kb.py --allow-no-so "$APK_SRC"
+
+          SDK_DIR="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          APKSIGNER="$(find "$SDK_DIR/build-tools" -maxdepth 2 -type f -name apksigner 2>/dev/null | sort -V | tail -n 1 || true)"
+          if [ -z "$APKSIGNER" ] || [ ! -x "$APKSIGNER" ]; then
+            echo "::error::apksigner binary not found under ${SDK_DIR}/build-tools" >&2
+            exit 1
+          fi
+          VERIFY_OUT="$("$APKSIGNER" verify --verbose --print-certs "$APK_SRC")"
+          echo "$VERIFY_OUT"
+          CERT_SHA256="$(printf '%s\n' "$VERIFY_OUT" | grep -i 'SHA-256 digest:' | head -n 1 | awk '{print $NF}' | tr -d ':' | tr '[:upper:]' '[:lower:]')"
+          if ! [[ "$CERT_SHA256" =~ ^[a-f0-9]{64}$ ]]; then
+            echo "::error::Failed to parse valid 64-hex cert SHA-256 from apksigner output" >&2
+            exit 1
+          fi
+          if [ -n "$EXPECTED_CERT_SHA256" ]; then
+            NORM_EXPECTED="$(printf '%s' "$EXPECTED_CERT_SHA256" | tr -d ':' | tr '[:upper:]' '[:lower:]')"
+            if [ "$CERT_SHA256" != "$NORM_EXPECTED" ]; then
+              echo "::error::Android cert SHA-256 mismatch: expected ${NORM_EXPECTED}, got ${CERT_SHA256}" >&2
+              exit 1
+            fi
+          fi
+
+          node scripts/verify-icons.mjs --android --require-monochrome
+          node scripts/check-perf-budgets.mjs --android
+
+          STAGE_DIR="${RUNNER_TEMP}/android-release"
+          mkdir -p "$STAGE_DIR"
+          cp "$APK_SRC" "${STAGE_DIR}/AtlasSeal-${PKG_VERSION}-release.apk"
+
+          echo "cert_sha256=${CERT_SHA256}" >> "$GITHUB_OUTPUT"
+          echo "built=true" >> "$GITHUB_OUTPUT"
+
+      - name: Attest Android Build Provenance (SLSA)
+        if: steps.keystore.outputs.signing_configured == 'true' && (github.event.repository.private == false || vars.ENABLE_PRIVATE_ATTESTATIONS == 'true')
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: ${{ runner.temp }}/android-release/AtlasSeal-${{ steps.meta.outputs.version }}-release.apk
+
+      - name: Upload Android Release Artifact
+        if: steps.keystore.outputs.signing_configured == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: atlas-seal-android-release
+          compression-level: 0
+          if-no-files-found: error
+          path: ${{ runner.temp }}/android-release/AtlasSeal-${{ steps.meta.outputs.version }}-release.apk
+          retention-days: 7
+
+      - name: Always delete ephemeral Android keystore
+        if: always()
+        shell: bash
+        run: rm -f "${RUNNER_TEMP}/release.jks"
+
+  publish-release:
+    name: Publish Dual-Platform GitHub Release (Windows EXE + Android APK)
+    needs: [build-windows, build-android]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+
+      - name: Download Verified Windows Release Artifacts
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: atlas-seal-windows-release
+          path: release-stage/windows
+
+      - name: Download Verified Android Release Artifact
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: atlas-seal-android-release
+          path: release-stage/android
+
+      - name: Build Unified SHA256SUMS.txt & receipt.json and Verify Release Identity
+        env:
+          PKG_VERSION: ${{ needs.build-windows.outputs.version }}
+          WIN_CHANNEL: ${{ needs.build-windows.outputs.channel }}
+          WIN_SIGNING_STATUS: ${{ needs.build-windows.outputs.signing_status }}
+          WIN_ASAR_BYTES: ${{ needs.build-windows.outputs.asar_bytes }}
+          ANDROID_VERSION_CODE: ${{ needs.build-android.outputs.version_code }}
+          ANDROID_CERT_SHA256: ${{ needs.build-android.outputs.cert_sha256 }}
+          CI_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          mkdir -p release-artifacts
+          cp "release-stage/windows/AtlasSeal-Setup-${PKG_VERSION}.exe" release-artifacts/
+          cp "release-stage/windows/AtlasSeal-${PKG_VERSION}-portable.exe" release-artifacts/
+          cp "release-stage/android/AtlasSeal-${PKG_VERSION}-release.apk" release-artifacts/
+
+          node -e '
+            const crypto = require("node:crypto");
+            const fs = require("node:fs");
+            const path = require("node:path");
+
+            const version = process.env.PKG_VERSION;
+            const channel = process.env.WIN_CHANNEL || "production";
+            const winReceipt = JSON.parse(fs.readFileSync("release-stage/windows/receipt.json", "utf8"));
+            const winAuthByName = new Map(
+              (winReceipt.artifacts || []).map((a) => [a.name, a.authenticodeStatus || "NotSigned"])
+            );
+
+            const specs = [
+              { name: `AtlasSeal-Setup-${version}.exe`, platform: "win32-x64" },
+              { name: `AtlasSeal-${version}-portable.exe`, platform: "win32-x64" },
+              { name: `AtlasSeal-${version}-release.apk`, platform: "android" }
+            ];
+
+            const artifacts = [];
+            const sums = [];
+            for (const spec of specs) {
+              const full = path.join("release-artifacts", spec.name);
+              const buf = fs.readFileSync(full);
+              const sha256 = crypto.createHash("sha256").update(buf).digest("hex");
+              const entry = {
+                name: spec.name,
+                platform: spec.platform,
+                bytes: buf.length,
+                sha256
+              };
+              if (spec.platform === "win32-x64") {
+                entry.authenticodeStatus = winAuthByName.get(spec.name) || "NotSigned";
+              } else if (spec.platform === "android") {
+                entry.signingKeyType = "release";
+                entry.certSha256 = process.env.ANDROID_CERT_SHA256;
+              }
+              artifacts.push(entry);
+              sums.push(`${sha256}  ${spec.name}`);
+            }
+
+            const receipt = {
+              schemaVersion: 2,
+              productId: "app.atlasseal.travel",
+              applicationId: "app.atlasseal.travel",
+              appName: "AtlasSeal",
+              appSlug: "atlas-seal",
+              channel,
+              version,
+              versionCode: Number(process.env.ANDROID_VERSION_CODE),
+              commit: process.env.GITHUB_SHA,
+              ciRunUrl: process.env.CI_RUN_URL,
+              builtAt: new Date().toISOString(),
+              platform: "win32-x64+android",
+              platforms: ["win32-x64", "android"],
+              fusesLocked: true,
+              signingStatus: process.env.WIN_SIGNING_STATUS,
+              signingKeyType: "release",
+              certSha256: process.env.ANDROID_CERT_SHA256,
+              asarBytes: Number(process.env.WIN_ASAR_BYTES),
+              packagedSmoke: "passed",
+              android16kbVerified: true,
+              artifacts
+            };
+
+            fs.writeFileSync("release-artifacts/SHA256SUMS.txt", sums.join("\n") + "\n", "utf8");
+            fs.writeFileSync("release-artifacts/receipt.json", JSON.stringify(receipt, null, 2) + "\n", "utf8");
+          '
+
+          node scripts/verify-release-identity.mjs \
+            --dir release-artifacts \
+            --expected-version "${PKG_VERSION}" \
+            --expected-channel "${WIN_CHANNEL}" \
+            --expected-commit "${GITHUB_SHA}" \
+            --expected-cert-sha256 "${ANDROID_CERT_SHA256}"
+
+          (cd release-artifacts && sha256sum -c SHA256SUMS.txt)
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
+        with:
+          name: "AtlasSeal ${{ github.ref_name }}"
+          generate_release_notes: false
+          body: |
+            Automated dual-platform release for **AtlasSeal ${{ github.ref_name }}** (Windows Desktop + Android Mobile).
+
+            > **Security & Verification Notice**: All 5 Electron Fuses are locked on Windows, and the Android R8 release APK is v2/v3 signed and 16 KB page-aligned. Verify `SHA256SUMS.txt` and `receipt.json` before installing.
+
+            ### Included Artifacts
+            - `AtlasSeal-Setup-${{ needs.build-windows.outputs.version }}.exe` — Windows NSIS Installer (x64)
+            - `AtlasSeal-${{ needs.build-windows.outputs.version }}-portable.exe` — Windows Portable Executable (x64)
+            - `AtlasSeal-${{ needs.build-windows.outputs.version }}-release.apk` — Android R8 Signed Release APK (`certSha256`: `${{ needs.build-android.outputs.cert_sha256 }}`)
+            - `SHA256SUMS.txt` — Unified SHA-256 Checksums
+            - `receipt.json` — Machine-verified dual-platform release receipt
+          files: |
+            release-artifacts/AtlasSeal-Setup-${{ needs.build-windows.outputs.version }}.exe
+            release-artifacts/AtlasSeal-${{ needs.build-windows.outputs.version }}-portable.exe
+            release-artifacts/AtlasSeal-${{ needs.build-windows.outputs.version }}-release.apk
+            release-artifacts/SHA256SUMS.txt
+            release-artifacts/receipt.json

@@ -1,0 +1,1602 @@
+[
+  {
+    "id": "cn-001",
+    "group": "china",
+    "nameZh": "万里长城·八达岭与慕田峪",
+    "nameEn": "Great Wall of China",
+    "wikiTitle": "Great Wall of China",
+    "photoFile": "cn-001.webp"
+  },
+  {
+    "id": "cn-002",
+    "group": "china",
+    "nameZh": "北京故宫博物院",
+    "nameEn": "Forbidden City",
+    "wikiTitle": "Forbidden City",
+    "photoFile": "cn-002.webp"
+  },
+  {
+    "id": "cn-003",
+    "group": "china",
+    "nameZh": "天坛公园",
+    "nameEn": "Temple of Heaven",
+    "wikiTitle": "Temple of Heaven",
+    "photoFile": "cn-003.webp"
+  },
+  {
+    "id": "cn-004",
+    "group": "china",
+    "nameZh": "颐和园",
+    "nameEn": "Summer Palace",
+    "wikiTitle": "Summer Palace",
+    "photoFile": "cn-004.webp"
+  },
+  {
+    "id": "cn-005",
+    "group": "china",
+    "nameZh": "上海外滩",
+    "nameEn": "The Bund",
+    "wikiTitle": "The Bund",
+    "photoFile": "cn-005.webp"
+  },
+  {
+    "id": "cn-006",
+    "group": "china",
+    "nameZh": "杭州西湖",
+    "nameEn": "West Lake",
+    "wikiTitle": "West Lake",
+    "photoFile": "cn-006.webp"
+  },
+  {
+    "id": "cn-007",
+    "group": "china",
+    "nameZh": "苏州拙政园与平江路",
+    "nameEn": "Humble Administrator’s Garden",
+    "wikiTitle": "Humble Administrator's Garden",
+    "photoFile": "cn-007.webp"
+  },
+  {
+    "id": "cn-008",
+    "group": "china",
+    "nameZh": "乌镇水乡",
+    "nameEn": "Wuzhen Water Town",
+    "wikiTitle": "Wuzhen",
+    "photoFile": "cn-008.webp"
+  },
+  {
+    "id": "cn-009",
+    "group": "china",
+    "nameZh": "周庄古镇",
+    "nameEn": "Zhouzhuang Water Town",
+    "wikiTitle": "Zhouzhuang",
+    "photoFile": "cn-009.webp"
+  },
+  {
+    "id": "cn-010",
+    "group": "china",
+    "nameZh": "南京中山陵与明孝陵",
+    "nameEn": "Sun Yat-sen Mausoleum",
+    "wikiTitle": "Sun Yat-sen Mausoleum",
+    "photoFile": "cn-010.webp"
+  },
+  {
+    "id": "cn-011",
+    "group": "china",
+    "nameZh": "黄山风景区",
+    "nameEn": "Mount Huangshan",
+    "wikiTitle": "Huangshan",
+    "photoFile": "cn-011.webp"
+  },
+  {
+    "id": "cn-012",
+    "group": "china",
+    "nameZh": "宏村与西递古村落",
+    "nameEn": "Hongcun Ancient Village",
+    "wikiTitle": "Hongcun",
+    "photoFile": "cn-012.webp"
+  },
+  {
+    "id": "cn-013",
+    "group": "china",
+    "nameZh": "桂林漓江与阳朔",
+    "nameEn": "Li River & Yangshuo",
+    "wikiTitle": "Li River (Guangxi)",
+    "photoFile": "cn-013.webp"
+  },
+  {
+    "id": "cn-014",
+    "group": "china",
+    "nameZh": "龙脊梯田",
+    "nameEn": "Longji Rice Terraces",
+    "wikiTitle": "Longsheng Rice Terraces",
+    "photoFile": "cn-014.webp"
+  },
+  {
+    "id": "cn-015",
+    "group": "china",
+    "nameZh": "张家界武陵源",
+    "nameEn": "Zhangjiajie Wulingyuan",
+    "wikiTitle": "Wulingyuan",
+    "photoFile": "cn-015.webp"
+  },
+  {
+    "id": "cn-016",
+    "group": "china",
+    "nameZh": "凤凰古城",
+    "nameEn": "Fenghuang Ancient Town",
+    "wikiTitle": "Fenghuang County",
+    "photoFile": "cn-016.webp"
+  },
+  {
+    "id": "cn-017",
+    "group": "china",
+    "nameZh": "九寨沟",
+    "nameEn": "Jiuzhaigou Valley",
+    "wikiTitle": "Jiuzhaigou",
+    "photoFile": "cn-017.webp"
+  },
+  {
+    "id": "cn-018",
+    "group": "china",
+    "nameZh": "黄龙钙华彩池",
+    "nameEn": "Huanglong Scenic Area",
+    "wikiTitle": "Huanglong, Sichuan",
+    "photoFile": "cn-018.webp"
+  },
+  {
+    "id": "cn-019",
+    "group": "china",
+    "nameZh": "稻城亚丁",
+    "nameEn": "Daocheng Yading",
+    "wikiTitle": "Yading",
+    "photoFile": "cn-019.webp"
+  },
+  {
+    "id": "cn-020",
+    "group": "china",
+    "nameZh": "峨眉山与乐山大佛",
+    "nameEn": "Mount Emei & Leshan Giant Buddha",
+    "wikiTitle": "Leshan Giant Buddha",
+    "photoFile": "cn-020.webp"
+  },
+  {
+    "id": "cn-021",
+    "group": "china",
+    "nameZh": "都江堰与青城山",
+    "nameEn": "Dujiangyan Irrigation System",
+    "wikiTitle": "Dujiangyan",
+    "photoFile": "cn-021.webp"
+  },
+  {
+    "id": "cn-022",
+    "group": "china",
+    "nameZh": "成都大熊猫繁育研究基地",
+    "nameEn": "Chengdu Research Base of Giant Panda Breeding",
+    "wikiTitle": "Chengdu Research Base of Giant Panda Breeding",
+    "photoFile": "cn-022.webp"
+  },
+  {
+    "id": "cn-023",
+    "group": "china",
+    "nameZh": "三星堆遗址",
+    "nameEn": "Sanxingdui Ruins",
+    "wikiTitle": "Sanxingdui",
+    "photoFile": "cn-023.webp"
+  },
+  {
+    "id": "cn-024",
+    "group": "china",
+    "nameZh": "重庆洪崖洞与山城立体魔幻",
+    "nameEn": "Hongyadong & Chongqing",
+    "wikiTitle": "Hongyadong",
+    "photoFile": "cn-024.webp"
+  },
+  {
+    "id": "cn-025",
+    "group": "china",
+    "nameZh": "武隆天生三桥",
+    "nameEn": "Wulong Karst Three Natural Bridges",
+    "wikiTitle": "Wulong Karst",
+    "photoFile": "cn-025.webp"
+  },
+  {
+    "id": "cn-026",
+    "group": "china",
+    "nameZh": "秦始皇兵马俑",
+    "nameEn": "Terracotta Army",
+    "wikiTitle": "Terracotta Army",
+    "photoFile": "cn-026.webp"
+  },
+  {
+    "id": "cn-027",
+    "group": "china",
+    "nameZh": "西安明城墙与大雁塔",
+    "nameEn": "Xi’an City Wall",
+    "wikiTitle": "Fortifications of Xi'an",
+    "photoFile": "cn-027.webp"
+  },
+  {
+    "id": "cn-028",
+    "group": "china",
+    "nameZh": "华山",
+    "nameEn": "Mount Huashan",
+    "wikiTitle": "Mount Hua",
+    "photoFile": "cn-028.webp"
+  },
+  {
+    "id": "cn-029",
+    "group": "china",
+    "nameZh": "布达拉宫",
+    "nameEn": "Potala Palace",
+    "wikiTitle": "Potala Palace",
+    "photoFile": "cn-029.webp"
+  },
+  {
+    "id": "cn-030",
+    "group": "china",
+    "nameZh": "大昭寺与八廓街",
+    "nameEn": "Jokhang Temple",
+    "wikiTitle": "Jokhang",
+    "photoFile": "cn-030.webp"
+  },
+  {
+    "id": "cn-031",
+    "group": "china",
+    "nameZh": "纳木错",
+    "nameEn": "Namtso Lake",
+    "wikiTitle": "Namtso",
+    "photoFile": "cn-031.webp"
+  },
+  {
+    "id": "cn-032",
+    "group": "china",
+    "nameZh": "羊卓雍错",
+    "nameEn": "Yamdrok Lake",
+    "wikiTitle": "Yamdrok Lake",
+    "photoFile": "cn-032.webp"
+  },
+  {
+    "id": "cn-033",
+    "group": "china",
+    "nameZh": "珠穆朗玛峰大本营观景",
+    "nameEn": "Mount Everest Base Camp (North)",
+    "wikiTitle": "Mount Everest",
+    "photoFile": "cn-033.webp"
+  },
+  {
+    "id": "cn-034",
+    "group": "china",
+    "nameZh": "林芝南迦巴瓦峰",
+    "nameEn": "Namcha Barwa",
+    "wikiTitle": "Namcha Barwa",
+    "photoFile": "cn-034.webp"
+  },
+  {
+    "id": "cn-035",
+    "group": "china",
+    "nameZh": "敦煌莫高窟",
+    "nameEn": "Mogao Caves",
+    "wikiTitle": "Mogao Caves",
+    "photoFile": "cn-035.webp"
+  },
+  {
+    "id": "cn-036",
+    "group": "china",
+    "nameZh": "鸣沙山月牙泉",
+    "nameEn": "Crescent Lake & Singing Sand Dunes",
+    "wikiTitle": "Crescent Lake (Dunhuang)",
+    "photoFile": "cn-036.webp"
+  },
+  {
+    "id": "cn-037",
+    "group": "china",
+    "nameZh": "张掖七彩丹霞",
+    "nameEn": "Zhangye Danxia Landform",
+    "wikiTitle": "Zhangye National Geopark",
+    "photoFile": "cn-037.webp"
+  },
+  {
+    "id": "cn-038",
+    "group": "china",
+    "nameZh": "嘉峪关关城",
+    "nameEn": "Jiayuguan Pass",
+    "wikiTitle": "Jiayu Pass",
+    "photoFile": "cn-038.webp"
+  },
+  {
+    "id": "cn-039",
+    "group": "china",
+    "nameZh": "青海湖",
+    "nameEn": "Qinghai Lake",
+    "wikiTitle": "Qinghai Lake",
+    "photoFile": "cn-039.webp"
+  },
+  {
+    "id": "cn-040",
+    "group": "china",
+    "nameZh": "茶卡盐湖",
+    "nameEn": "Chaka Salt Lake",
+    "wikiTitle": "Chaka Salt Lake",
+    "photoFile": "cn-040.webp"
+  },
+  {
+    "id": "cn-041",
+    "group": "china",
+    "nameZh": "喀纳斯湖与禾木村",
+    "nameEn": "Kanas Lake & Hemu Village",
+    "wikiTitle": "Kanas Lake",
+    "photoFile": "cn-041.webp"
+  },
+  {
+    "id": "cn-042",
+    "group": "china",
+    "nameZh": "赛里木湖",
+    "nameEn": "Sayram Lake",
+    "wikiTitle": "Sayram Lake",
+    "photoFile": "cn-042.webp"
+  },
+  {
+    "id": "cn-043",
+    "group": "china",
+    "nameZh": "天山天池",
+    "nameEn": "Heavenly Lake of Tianshan",
+    "wikiTitle": "Heavenly Lake of Tianshan",
+    "photoFile": "cn-043.webp"
+  },
+  {
+    "id": "cn-044",
+    "group": "china",
+    "nameZh": "喀什古城",
+    "nameEn": "Kashgar Old Town",
+    "wikiTitle": "Kashgar",
+    "photoFile": "cn-044.webp"
+  },
+  {
+    "id": "cn-045",
+    "group": "china",
+    "nameZh": "那拉提与巴音布鲁克草原",
+    "nameEn": "Nalati & Bayanbulak Grasslands",
+    "wikiTitle": "Bayanbulak Grassland",
+    "photoFile": "cn-045.webp"
+  },
+  {
+    "id": "cn-046",
+    "group": "china",
+    "nameZh": "丽江古城与玉龙雪山",
+    "nameEn": "Old Town of Lijiang & Jade Dragon Snow Mountain",
+    "wikiTitle": "Old Town of Lijiang",
+    "photoFile": "cn-046.webp"
+  },
+  {
+    "id": "cn-047",
+    "group": "china",
+    "nameZh": "大理洱海与苍山",
+    "nameEn": "Erhai Lake & Cangshan",
+    "wikiTitle": "Erhai Lake",
+    "photoFile": "cn-047.webp"
+  },
+  {
+    "id": "cn-048",
+    "group": "china",
+    "nameZh": "香格里拉普达措与松赞林寺",
+    "nameEn": "Shangri-La & Songzanlin",
+    "wikiTitle": "Shangri-La, Yunnan",
+    "photoFile": "cn-048.webp"
+  },
+  {
+    "id": "cn-049",
+    "group": "china",
+    "nameZh": "梅里雪山日照金山",
+    "nameEn": "Meili Snow Mountains (Kawagarbo)",
+    "wikiTitle": "Meili Xue Shan",
+    "photoFile": "cn-049.webp"
+  },
+  {
+    "id": "cn-050",
+    "group": "china",
+    "nameZh": "元阳哈尼梯田",
+    "nameEn": "Honghe Hani Rice Terraces",
+    "wikiTitle": "Honghe Hani Rice Terraces",
+    "photoFile": "cn-050.webp"
+  },
+  {
+    "id": "cn-051",
+    "group": "china",
+    "nameZh": "石林喀斯特奇观",
+    "nameEn": "Stone Forest (Shilin)",
+    "wikiTitle": "Stone Forest",
+    "photoFile": "cn-051.webp"
+  },
+  {
+    "id": "cn-052",
+    "group": "china",
+    "nameZh": "西双版纳热带雨林",
+    "nameEn": "Xishuangbanna Tropical Rainforest",
+    "wikiTitle": "Xishuangbanna Dai Autonomous Prefecture",
+    "photoFile": "cn-052.webp"
+  },
+  {
+    "id": "cn-053",
+    "group": "china",
+    "nameZh": "黄果树瀑布",
+    "nameEn": "Huangguoshu Waterfall",
+    "wikiTitle": "Huangguoshu Waterfall",
+    "photoFile": "cn-053.webp"
+  },
+  {
+    "id": "cn-054",
+    "group": "china",
+    "nameZh": "荔波小七孔",
+    "nameEn": "Libo Xiaoqikong",
+    "wikiTitle": "Libo County",
+    "photoFile": "cn-054.webp"
+  },
+  {
+    "id": "cn-055",
+    "group": "china",
+    "nameZh": "梵净山",
+    "nameEn": "Mount Fanjing",
+    "wikiTitle": "Fanjingshan",
+    "photoFile": "cn-055.webp"
+  },
+  {
+    "id": "cn-056",
+    "group": "china",
+    "nameZh": "西江千户苗寨",
+    "nameEn": "Xijiang Miao Village",
+    "wikiTitle": "Xijiang",
+    "photoFile": "cn-056.webp"
+  },
+  {
+    "id": "cn-057",
+    "group": "china",
+    "nameZh": "泰山",
+    "nameEn": "Mount Tai",
+    "wikiTitle": "Mount Tai",
+    "photoFile": "cn-057.webp"
+  },
+  {
+    "id": "cn-058",
+    "group": "china",
+    "nameZh": "青岛八大关与栈桥",
+    "nameEn": "Qingdao Zhanqiao Pier & Badaguan",
+    "wikiTitle": "Zhanqiao Pier",
+    "photoFile": "cn-058.webp"
+  },
+  {
+    "id": "cn-059",
+    "group": "china",
+    "nameZh": "曲阜三孔",
+    "nameEn": "Temple and Cemetery of Confucius",
+    "wikiTitle": "Temple of Confucius, Qufu",
+    "photoFile": "cn-059.webp"
+  },
+  {
+    "id": "cn-060",
+    "group": "china",
+    "nameZh": "洛阳龙门石窟",
+    "nameEn": "Longmen Grottoes",
+    "wikiTitle": "Longmen Grottoes",
+    "photoFile": "cn-060.webp"
+  },
+  {
+    "id": "cn-061",
+    "group": "china",
+    "nameZh": "嵩山少林寺",
+    "nameEn": "Shaolin Monastery",
+    "wikiTitle": "Shaolin Monastery",
+    "photoFile": "cn-061.webp"
+  },
+  {
+    "id": "cn-062",
+    "group": "china",
+    "nameZh": "云台山红石峡",
+    "nameEn": "Yuntai Mountain",
+    "wikiTitle": "Yuntai Mountain (Henan)",
+    "photoFile": "cn-062.webp"
+  },
+  {
+    "id": "cn-063",
+    "group": "china",
+    "nameZh": "平遥古城",
+    "nameEn": "Ancient City of Pingyao",
+    "wikiTitle": "Pingyao",
+    "photoFile": "cn-063.webp"
+  },
+  {
+    "id": "cn-064",
+    "group": "china",
+    "nameZh": "大同云冈石窟",
+    "nameEn": "Yungang Grottoes",
+    "wikiTitle": "Yungang Grottoes",
+    "photoFile": "cn-064.webp"
+  },
+  {
+    "id": "cn-065",
+    "group": "china",
+    "nameZh": "悬空寺与恒山",
+    "nameEn": "Hanging Temple",
+    "wikiTitle": "Hanging Temple",
+    "photoFile": "cn-065.webp"
+  },
+  {
+    "id": "cn-066",
+    "group": "china",
+    "nameZh": "五台山",
+    "nameEn": "Mount Wutai",
+    "wikiTitle": "Mount Wutai",
+    "photoFile": "cn-066.webp"
+  },
+  {
+    "id": "cn-067",
+    "group": "china",
+    "nameZh": "壶口瀑布",
+    "nameEn": "Hukou Waterfall",
+    "wikiTitle": "Hukou Waterfall",
+    "photoFile": "cn-067.webp"
+  },
+  {
+    "id": "cn-068",
+    "group": "china",
+    "nameZh": "长白山天池",
+    "nameEn": "Heaven Lake (Changbai Mountain)",
+    "wikiTitle": "Heaven Lake",
+    "photoFile": "cn-068.webp"
+  },
+  {
+    "id": "cn-069",
+    "group": "china",
+    "nameZh": "哈尔滨圣索菲亚教堂与冰雪世界",
+    "nameEn": "Saint Sophia Cathedral, Harbin",
+    "wikiTitle": "Saint Sophia Cathedral, Harbin",
+    "photoFile": "cn-069.webp"
+  },
+  {
+    "id": "cn-070",
+    "group": "china",
+    "nameZh": "漠河北极村",
+    "nameEn": "Beiji Village, Mohe",
+    "wikiTitle": "Mohe, Heilongjiang",
+    "photoFile": "cn-070.webp"
+  },
+  {
+    "id": "cn-071",
+    "group": "china",
+    "nameZh": "沈阳故宫",
+    "nameEn": "Mukden Palace",
+    "wikiTitle": "Mukden Palace",
+    "photoFile": "cn-071.webp"
+  },
+  {
+    "id": "cn-072",
+    "group": "china",
+    "nameZh": "呼伦贝尔大草原",
+    "nameEn": "Hulunbuir Grasslands",
+    "wikiTitle": "Hulunbuir",
+    "photoFile": "cn-072.webp"
+  },
+  {
+    "id": "cn-073",
+    "group": "china",
+    "nameZh": "额济纳胡杨林",
+    "nameEn": "Ejin Populus Euphratica Forest",
+    "wikiTitle": "Ejin Banner",
+    "photoFile": "cn-073.webp"
+  },
+  {
+    "id": "cn-074",
+    "group": "china",
+    "nameZh": "承德避暑山庄",
+    "nameEn": "Chengde Mountain Resort",
+    "wikiTitle": "Chengde Mountain Resort",
+    "photoFile": "cn-074.webp"
+  },
+  {
+    "id": "cn-075",
+    "group": "china",
+    "nameZh": "天津五大道与海河夜景",
+    "nameEn": "Five Great Avenues, Tianjin",
+    "wikiTitle": "Five Great Avenues",
+    "photoFile": "cn-075.webp"
+  },
+  {
+    "id": "cn-076",
+    "group": "china",
+    "nameZh": "宁夏沙坡头",
+    "nameEn": "Shapotou Desert & Yellow River",
+    "wikiTitle": "Shapotou",
+    "photoFile": "cn-076.webp"
+  },
+  {
+    "id": "cn-077",
+    "group": "china",
+    "nameZh": "武汉黄鹤楼与东湖",
+    "nameEn": "Yellow Crane Tower",
+    "wikiTitle": "Yellow Crane Tower",
+    "photoFile": "cn-077.webp"
+  },
+  {
+    "id": "cn-078",
+    "group": "china",
+    "nameZh": "武当山古建筑群",
+    "nameEn": "Wudang Mountains",
+    "wikiTitle": "Wudang Mountains",
+    "photoFile": "cn-078.webp"
+  },
+  {
+    "id": "cn-079",
+    "group": "china",
+    "nameZh": "恩施大峡谷",
+    "nameEn": "Enshi Grand Canyon",
+    "wikiTitle": "Enshi Grand Canyon",
+    "photoFile": "cn-079.webp"
+  },
+  {
+    "id": "cn-080",
+    "group": "china",
+    "nameZh": "长江三峡·白帝城与瞿塘峡",
+    "nameEn": "Three Gorges (Qutang Gorge)",
+    "wikiTitle": "Three Gorges",
+    "photoFile": "cn-080.webp"
+  },
+  {
+    "id": "cn-081",
+    "group": "china",
+    "nameZh": "庐山",
+    "nameEn": "Mount Lu",
+    "wikiTitle": "Mount Lu",
+    "photoFile": "cn-081.webp"
+  },
+  {
+    "id": "cn-082",
+    "group": "china",
+    "nameZh": "婺源篁岭与古村",
+    "nameEn": "Wuyuan Ancient Villages",
+    "wikiTitle": "Wuyuan County, Jiangxi",
+    "photoFile": "cn-082.webp"
+  },
+  {
+    "id": "cn-083",
+    "group": "china",
+    "nameZh": "景德镇陶溪川与古窑",
+    "nameEn": "Jingdezhen Porcelain Heritage",
+    "wikiTitle": "Jingdezhen",
+    "photoFile": "cn-083.webp"
+  },
+  {
+    "id": "cn-084",
+    "group": "china",
+    "nameZh": "三清山",
+    "nameEn": "Mount Sanqing",
+    "wikiTitle": "Mount Sanqing",
+    "photoFile": "cn-084.webp"
+  },
+  {
+    "id": "cn-085",
+    "group": "china",
+    "nameZh": "厦门鼓浪屿",
+    "nameEn": "Gulangyu Island",
+    "wikiTitle": "Gulangyu",
+    "photoFile": "cn-085.webp"
+  },
+  {
+    "id": "cn-086",
+    "group": "china",
+    "nameZh": "福建土楼",
+    "nameEn": "Fujian Tulou",
+    "wikiTitle": "Fujian tulou",
+    "photoFile": "cn-086.webp"
+  },
+  {
+    "id": "cn-087",
+    "group": "china",
+    "nameZh": "武夷山九曲溪",
+    "nameEn": "Wuyi Mountains",
+    "wikiTitle": "Wuyi Mountains",
+    "photoFile": "cn-087.webp"
+  },
+  {
+    "id": "cn-088",
+    "group": "china",
+    "nameZh": "霞浦滩涂",
+    "nameEn": "Xiapu Mudflats",
+    "wikiTitle": "Xiapu County",
+    "photoFile": "cn-088.webp"
+  },
+  {
+    "id": "cn-089",
+    "group": "china",
+    "nameZh": "广州珠江新城与小蛮腰",
+    "nameEn": "Canton Tower & Pearl River",
+    "wikiTitle": "Canton Tower",
+    "photoFile": "cn-089.webp"
+  },
+  {
+    "id": "cn-090",
+    "group": "china",
+    "nameZh": "开平碉楼与古村落",
+    "nameEn": "Kaiping Diaolou",
+    "wikiTitle": "Kaiping Diaolou",
+    "photoFile": "cn-090.webp"
+  },
+  {
+    "id": "cn-091",
+    "group": "china",
+    "nameZh": "丹霞山",
+    "nameEn": "Mount Danxia",
+    "wikiTitle": "Mount Danxia",
+    "photoFile": "cn-091.webp"
+  },
+  {
+    "id": "cn-092",
+    "group": "china",
+    "nameZh": "三亚亚龙湾与天涯海角",
+    "nameEn": "Yalong Bay, Sanya",
+    "wikiTitle": "Yalong Bay",
+    "photoFile": "cn-092.webp"
+  },
+  {
+    "id": "cn-093",
+    "group": "china",
+    "nameZh": "涠洲岛",
+    "nameEn": "Weizhou Island",
+    "wikiTitle": "Weizhou Island",
+    "photoFile": "cn-093.webp"
+  },
+  {
+    "id": "cn-094",
+    "group": "china",
+    "nameZh": "香港维多利亚港与太平山顶",
+    "nameEn": "Victoria Harbour & The Peak",
+    "wikiTitle": "Victoria Harbour",
+    "photoFile": "cn-094.webp"
+  },
+  {
+    "id": "cn-095",
+    "group": "china",
+    "nameZh": "香港大澳渔村与天坛大佛",
+    "nameEn": "Lantau Island & Tian Tan Buddha",
+    "wikiTitle": "Tian Tan Buddha",
+    "photoFile": "cn-095.webp"
+  },
+  {
+    "id": "cn-096",
+    "group": "china",
+    "nameZh": "澳门大三巴牌坊与历史城区",
+    "nameEn": "Ruins of Saint Paul’s, Macao",
+    "wikiTitle": "Ruins of Saint Paul's",
+    "photoFile": "cn-096.webp"
+  },
+  {
+    "id": "cn-097",
+    "group": "china",
+    "nameZh": "台北 101 与故宫博物院",
+    "nameEn": "Taipei 101 & National Palace Museum",
+    "wikiTitle": "Taipei 101",
+    "photoFile": "cn-097.webp"
+  },
+  {
+    "id": "cn-098",
+    "group": "china",
+    "nameZh": "台湾太鲁阁峡谷",
+    "nameEn": "Taroko Gorge",
+    "wikiTitle": "Taroko National Park",
+    "photoFile": "cn-098.webp"
+  },
+  {
+    "id": "cn-099",
+    "group": "china",
+    "nameZh": "日月潭",
+    "nameEn": "Sun Moon Lake",
+    "wikiTitle": "Sun Moon Lake",
+    "photoFile": "cn-099.webp"
+  },
+  {
+    "id": "cn-100",
+    "group": "china",
+    "nameZh": "阿里山云海与森林铁路",
+    "nameEn": "Alishan National Scenic Area",
+    "wikiTitle": "Alishan National Scenic Area",
+    "photoFile": "cn-100.webp"
+  },
+  {
+    "id": "world-001",
+    "group": "world",
+    "nameZh": "富士山",
+    "nameEn": "Mount Fuji",
+    "wikiTitle": "Mount Fuji",
+    "photoFile": "world-001.webp"
+  },
+  {
+    "id": "world-002",
+    "group": "world",
+    "nameZh": "京都清水寺与伏见稻荷",
+    "nameEn": "Kiyomizu-dera, Kyoto",
+    "wikiTitle": "Kiyomizu-dera",
+    "photoFile": "world-002.webp"
+  },
+  {
+    "id": "world-003",
+    "group": "world",
+    "nameZh": "东京浅草寺与晴空塔",
+    "nameEn": "Senso-ji & Tokyo Skyline",
+    "wikiTitle": "Sensō-ji",
+    "photoFile": "world-003.webp"
+  },
+  {
+    "id": "world-004",
+    "group": "world",
+    "nameZh": "北海道富良野与小樽",
+    "nameEn": "Otaru Canal & Hokkaido",
+    "wikiTitle": "Otaru Canal",
+    "photoFile": "world-004.webp"
+  },
+  {
+    "id": "world-005",
+    "group": "world",
+    "nameZh": "白川乡合掌造村落",
+    "nameEn": "Shirakawa-go",
+    "wikiTitle": "Historic Villages of Shirakawa-gō and Gokayama",
+    "photoFile": "world-005.webp"
+  },
+  {
+    "id": "world-006",
+    "group": "world",
+    "nameZh": "首尔景福宫与北村韩屋",
+    "nameEn": "Gyeongbokgung Palace",
+    "wikiTitle": "Gyeongbokgung",
+    "photoFile": "world-006.webp"
+  },
+  {
+    "id": "world-007",
+    "group": "world",
+    "nameZh": "济州岛城山日出峰",
+    "nameEn": "Seongsan Ilchulbong, Jeju",
+    "wikiTitle": "Seongsan Ilchulbong",
+    "photoFile": "world-007.webp"
+  },
+  {
+    "id": "world-008",
+    "group": "world",
+    "nameZh": "吴哥窟",
+    "nameEn": "Angkor Wat",
+    "wikiTitle": "Angkor Wat",
+    "photoFile": "world-008.webp"
+  },
+  {
+    "id": "world-009",
+    "group": "world",
+    "nameZh": "曼谷大皇宫与郑王庙",
+    "nameEn": "Wat Arun & Grand Palace",
+    "wikiTitle": "Wat Arun",
+    "photoFile": "world-009.webp"
+  },
+  {
+    "id": "world-010",
+    "group": "world",
+    "nameZh": "新加坡滨海湾花园",
+    "nameEn": "Gardens by the Bay",
+    "wikiTitle": "Gardens by the Bay",
+    "photoFile": "world-010.webp"
+  },
+  {
+    "id": "world-011",
+    "group": "world",
+    "nameZh": "吉隆坡双子塔",
+    "nameEn": "Petronas Towers",
+    "wikiTitle": "Petronas Towers",
+    "photoFile": "world-011.webp"
+  },
+  {
+    "id": "world-012",
+    "group": "world",
+    "nameZh": "下龙湾",
+    "nameEn": "Ha Long Bay",
+    "wikiTitle": "Hạ Long Bay",
+    "photoFile": "world-012.webp"
+  },
+  {
+    "id": "world-013",
+    "group": "world",
+    "nameZh": "巴厘岛乌布梯田与海神庙",
+    "nameEn": "Tanah Lot & Bali",
+    "wikiTitle": "Tanah Lot",
+    "photoFile": "world-013.webp"
+  },
+  {
+    "id": "world-014",
+    "group": "world",
+    "nameZh": "婆罗浮屠",
+    "nameEn": "Borobudur",
+    "wikiTitle": "Borobudur",
+    "photoFile": "world-014.webp"
+  },
+  {
+    "id": "world-015",
+    "group": "world",
+    "nameZh": "泰姬陵",
+    "nameEn": "Taj Mahal",
+    "wikiTitle": "Taj Mahal",
+    "photoFile": "world-015.webp"
+  },
+  {
+    "id": "world-016",
+    "group": "world",
+    "nameZh": "斋浦尔风之宫与琥珀堡",
+    "nameEn": "Hawa Mahal & Jaipur",
+    "wikiTitle": "Hawa Mahal",
+    "photoFile": "world-016.webp"
+  },
+  {
+    "id": "world-017",
+    "group": "world",
+    "nameZh": "尼泊尔博卡拉与鱼尾峰",
+    "nameEn": "Pokhara & Machapuchare",
+    "wikiTitle": "Phewa Lake",
+    "photoFile": "world-017.webp"
+  },
+  {
+    "id": "world-018",
+    "group": "world",
+    "nameZh": "不丹虎穴寺",
+    "nameEn": "Paro Taktsang (Tiger’s Nest)",
+    "wikiTitle": "Paro Taktsang",
+    "photoFile": "world-018.webp"
+  },
+  {
+    "id": "world-019",
+    "group": "world",
+    "nameZh": "马尔代夫珊瑚环礁",
+    "nameEn": "Maldives Coral Atolls",
+    "wikiTitle": "Maldives",
+    "photoFile": "world-019.webp"
+  },
+  {
+    "id": "world-020",
+    "group": "world",
+    "nameZh": "斯里兰卡狮子岩",
+    "nameEn": "Sigiriya Rock Fortress",
+    "wikiTitle": "Sigiriya",
+    "photoFile": "world-020.webp"
+  },
+  {
+    "id": "world-021",
+    "group": "world",
+    "nameZh": "佩特拉玫瑰古城",
+    "nameEn": "Petra",
+    "wikiTitle": "Petra",
+    "photoFile": "world-021.webp"
+  },
+  {
+    "id": "world-022",
+    "group": "world",
+    "nameZh": "瓦迪拉姆月亮谷",
+    "nameEn": "Wadi Rum",
+    "wikiTitle": "Wadi Rum",
+    "photoFile": "world-022.webp"
+  },
+  {
+    "id": "world-023",
+    "group": "world",
+    "nameZh": "迪拜哈利法塔",
+    "nameEn": "Burj Khalifa",
+    "wikiTitle": "Burj Khalifa",
+    "photoFile": "world-023.webp"
+  },
+  {
+    "id": "world-024",
+    "group": "world",
+    "nameZh": "撒马尔罕雷吉斯坦广场",
+    "nameEn": "Registan, Samarkand",
+    "wikiTitle": "Registan",
+    "photoFile": "world-024.webp"
+  },
+  {
+    "id": "world-025",
+    "group": "world",
+    "nameZh": "巴黎埃菲尔铁塔与塞纳河",
+    "nameEn": "Eiffel Tower, Paris",
+    "wikiTitle": "Eiffel Tower",
+    "photoFile": "world-025.webp"
+  },
+  {
+    "id": "world-026",
+    "group": "world",
+    "nameZh": "圣米歇尔山",
+    "nameEn": "Mont-Saint-Michel",
+    "wikiTitle": "Mont-Saint-Michel",
+    "photoFile": "world-026.webp"
+  },
+  {
+    "id": "world-027",
+    "group": "world",
+    "nameZh": "罗马斗兽场",
+    "nameEn": "Colosseum, Rome",
+    "wikiTitle": "Colosseum",
+    "photoFile": "world-027.webp"
+  },
+  {
+    "id": "world-028",
+    "group": "world",
+    "nameZh": "威尼斯大运河与圣马可广场",
+    "nameEn": "Venice & Grand Canal",
+    "wikiTitle": "Grand Canal (Venice)",
+    "photoFile": "world-028.webp"
+  },
+  {
+    "id": "world-029",
+    "group": "world",
+    "nameZh": "佛罗伦萨圣母百花大教堂",
+    "nameEn": "Florence Cathedral",
+    "wikiTitle": "Florence Cathedral",
+    "photoFile": "world-029.webp"
+  },
+  {
+    "id": "world-030",
+    "group": "world",
+    "nameZh": "多洛米蒂山脉",
+    "nameEn": "Dolomites",
+    "wikiTitle": "Dolomites",
+    "photoFile": "world-030.webp"
+  },
+  {
+    "id": "world-031",
+    "group": "world",
+    "nameZh": "阿马尔菲海岸与波西塔诺",
+    "nameEn": "Amalfi Coast & Positano",
+    "wikiTitle": "Amalfi Coast",
+    "photoFile": "world-031.webp"
+  },
+  {
+    "id": "world-032",
+    "group": "world",
+    "nameZh": "巴塞罗那圣家族大教堂",
+    "nameEn": "Sagrada Família",
+    "wikiTitle": "Sagrada Família",
+    "photoFile": "world-032.webp"
+  },
+  {
+    "id": "world-033",
+    "group": "world",
+    "nameZh": "格拉纳达阿尔罕布拉宫",
+    "nameEn": "Alhambra",
+    "wikiTitle": "Alhambra",
+    "photoFile": "world-033.webp"
+  },
+  {
+    "id": "world-034",
+    "group": "world",
+    "nameZh": "里斯本贝伦塔与电车山城",
+    "nameEn": "Belém Tower & Lisbon",
+    "wikiTitle": "Belém Tower",
+    "photoFile": "world-034.webp"
+  },
+  {
+    "id": "world-035",
+    "group": "world",
+    "nameZh": "伦敦塔桥与大本钟",
+    "nameEn": "Tower Bridge & Big Ben",
+    "wikiTitle": "Tower Bridge",
+    "photoFile": "world-035.webp"
+  },
+  {
+    "id": "world-036",
+    "group": "world",
+    "nameZh": "苏格兰天空岛与爱丁堡",
+    "nameEn": "Isle of Skye, Scotland",
+    "wikiTitle": "Isle of Skye",
+    "photoFile": "world-036.webp"
+  },
+  {
+    "id": "world-037",
+    "group": "world",
+    "nameZh": "爱尔兰莫赫悬崖",
+    "nameEn": "Cliffs of Moher",
+    "wikiTitle": "Cliffs of Moher",
+    "photoFile": "world-037.webp"
+  },
+  {
+    "id": "world-038",
+    "group": "world",
+    "nameZh": "瑞士马特洪峰与采尔马特",
+    "nameEn": "Matterhorn, Zermatt",
+    "wikiTitle": "Matterhorn",
+    "photoFile": "world-038.webp"
+  },
+  {
+    "id": "world-039",
+    "group": "world",
+    "nameZh": "少女峰与劳特布龙嫩",
+    "nameEn": "Lauterbrunnen & Jungfrau",
+    "wikiTitle": "Lauterbrunnen",
+    "photoFile": "world-039.webp"
+  },
+  {
+    "id": "world-040",
+    "group": "world",
+    "nameZh": "德国新天鹅堡",
+    "nameEn": "Neuschwanstein Castle",
+    "wikiTitle": "Neuschwanstein Castle",
+    "photoFile": "world-040.webp"
+  },
+  {
+    "id": "world-041",
+    "group": "world",
+    "nameZh": "奥地利哈尔施塔特",
+    "nameEn": "Hallstatt",
+    "wikiTitle": "Hallstatt",
+    "photoFile": "world-041.webp"
+  },
+  {
+    "id": "world-042",
+    "group": "world",
+    "nameZh": "阿姆斯特丹运河带",
+    "nameEn": "Amsterdam Canal Ring",
+    "wikiTitle": "Canals of Amsterdam",
+    "photoFile": "world-042.webp"
+  },
+  {
+    "id": "world-043",
+    "group": "world",
+    "nameZh": "布拉格查理大桥与老城",
+    "nameEn": "Charles Bridge, Prague",
+    "wikiTitle": "Charles Bridge",
+    "photoFile": "world-043.webp"
+  },
+  {
+    "id": "world-044",
+    "group": "world",
+    "nameZh": "布达佩斯多瑙河与国会大厦",
+    "nameEn": "Hungarian Parliament Building",
+    "wikiTitle": "Hungarian Parliament Building",
+    "photoFile": "world-044.webp"
+  },
+  {
+    "id": "world-045",
+    "group": "world",
+    "nameZh": "雅典卫城与帕特农神庙",
+    "nameEn": "Acropolis of Athens",
+    "wikiTitle": "Acropolis of Athens",
+    "photoFile": "world-045.webp"
+  },
+  {
+    "id": "world-046",
+    "group": "world",
+    "nameZh": "圣托里尼伊亚落日",
+    "nameEn": "Santorini (Oia)",
+    "wikiTitle": "Santorini",
+    "photoFile": "world-046.webp"
+  },
+  {
+    "id": "world-047",
+    "group": "world",
+    "nameZh": "克罗地亚杜布罗夫尼克",
+    "nameEn": "Dubrovnik Old Town",
+    "wikiTitle": "Dubrovnik",
+    "photoFile": "world-047.webp"
+  },
+  {
+    "id": "world-048",
+    "group": "world",
+    "nameZh": "伊斯坦布尔圣索菲亚与蓝色清真寺",
+    "nameEn": "Hagia Sophia & Istanbul",
+    "wikiTitle": "Hagia Sophia",
+    "photoFile": "world-048.webp"
+  },
+  {
+    "id": "world-049",
+    "group": "world",
+    "nameZh": "卡帕多奇亚热气球与奇岩",
+    "nameEn": "Cappadocia",
+    "wikiTitle": "Cappadocia",
+    "photoFile": "world-049.webp"
+  },
+  {
+    "id": "world-050",
+    "group": "world",
+    "nameZh": "挪威盖朗厄尔峡湾",
+    "nameEn": "Geirangerfjord",
+    "wikiTitle": "Geirangerfjord",
+    "photoFile": "world-050.webp"
+  },
+  {
+    "id": "world-051",
+    "group": "world",
+    "nameZh": "挪威特罗姆瑟与罗弗敦极光",
+    "nameEn": "Tromsø & Lofoten Northern Lights",
+    "wikiTitle": "Tromsø",
+    "photoFile": "world-051.webp"
+  },
+  {
+    "id": "world-052",
+    "group": "world",
+    "nameZh": "冰岛黄金圈与黑沙滩",
+    "nameEn": "Reynisfjara & Golden Circle, Iceland",
+    "wikiTitle": "Reynisfjara",
+    "photoFile": "world-052.webp"
+  },
+  {
+    "id": "world-053",
+    "group": "world",
+    "nameZh": "冰岛杰古沙龙冰河湖",
+    "nameEn": "Jökulsárlón Glacier Lagoon",
+    "wikiTitle": "Jökulsárlón",
+    "photoFile": "world-053.webp"
+  },
+  {
+    "id": "world-054",
+    "group": "world",
+    "nameZh": "芬兰拉普兰罗瓦涅米",
+    "nameEn": "Rovaniemi, Lapland",
+    "wikiTitle": "Rovaniemi",
+    "photoFile": "world-054.webp"
+  },
+  {
+    "id": "world-055",
+    "group": "world",
+    "nameZh": "斯德哥尔摩老城群岛",
+    "nameEn": "Gamla Stan, Stockholm",
+    "wikiTitle": "Gamla stan",
+    "photoFile": "world-055.webp"
+  },
+  {
+    "id": "world-056",
+    "group": "world",
+    "nameZh": "格鲁吉亚卡兹别克雪山圣殿",
+    "nameEn": "Gergeti Trinity Church, Kazbegi",
+    "wikiTitle": "Gergeti Trinity Church",
+    "photoFile": "world-056.webp"
+  },
+  {
+    "id": "world-057",
+    "group": "world",
+    "nameZh": "纽约自由女神像与曼哈顿天际线",
+    "nameEn": "Statue of Liberty & Manhattan",
+    "wikiTitle": "Statue of Liberty",
+    "photoFile": "world-057.webp"
+  },
+  {
+    "id": "world-058",
+    "group": "world",
+    "nameZh": "科罗拉多大峡谷",
+    "nameEn": "Grand Canyon",
+    "wikiTitle": "Grand Canyon",
+    "photoFile": "world-058.webp"
+  },
+  {
+    "id": "world-059",
+    "group": "world",
+    "nameZh": "黄石国家公园大棱镜泉",
+    "nameEn": "Yellowstone National Park",
+    "wikiTitle": "Grand Prismatic Spring",
+    "photoFile": "world-059.webp"
+  },
+  {
+    "id": "world-060",
+    "group": "world",
+    "nameZh": "优胜美地国家公园",
+    "nameEn": "Yosemite National Park",
+    "wikiTitle": "Yosemite Valley",
+    "photoFile": "world-060.webp"
+  },
+  {
+    "id": "world-061",
+    "group": "world",
+    "nameZh": "旧金山金门大桥",
+    "nameEn": "Golden Gate Bridge",
+    "wikiTitle": "Golden Gate Bridge",
+    "photoFile": "world-061.webp"
+  },
+  {
+    "id": "world-062",
+    "group": "world",
+    "nameZh": "羚羊峡谷与马蹄湾",
+    "nameEn": "Antelope Canyon & Horseshoe Bend",
+    "wikiTitle": "Antelope Canyon",
+    "photoFile": "world-062.webp"
+  },
+  {
+    "id": "world-063",
+    "group": "world",
+    "nameZh": "夏威夷纳帕利海岸与火山",
+    "nameEn": "Nā Pali Coast, Hawaii",
+    "wikiTitle": "Nā Pali Coast State Park",
+    "photoFile": "world-063.webp"
+  },
+  {
+    "id": "world-064",
+    "group": "world",
+    "nameZh": "阿拉斯加迪纳利与极地冰川",
+    "nameEn": "Denali National Park",
+    "wikiTitle": "Denali",
+    "photoFile": "world-064.webp"
+  },
+  {
+    "id": "world-065",
+    "group": "world",
+    "nameZh": "加拿大班夫露易丝湖与梦莲湖",
+    "nameEn": "Banff & Moraine Lake",
+    "wikiTitle": "Moraine Lake",
+    "photoFile": "world-065.webp"
+  },
+  {
+    "id": "world-066",
+    "group": "world",
+    "nameZh": "尼亚加拉大瀑布",
+    "nameEn": "Niagara Falls",
+    "wikiTitle": "Niagara Falls",
+    "photoFile": "world-066.webp"
+  },
+  {
+    "id": "world-067",
+    "group": "world",
+    "nameZh": "黄刀镇极光湖原",
+    "nameEn": "Yellowknife Aurora",
+    "wikiTitle": "Yellowknife",
+    "photoFile": "world-067.webp"
+  },
+  {
+    "id": "world-068",
+    "group": "world",
+    "nameZh": "魁北克老城芳堤娜城堡",
+    "nameEn": "Old Quebec & Château Frontenac",
+    "wikiTitle": "Château Frontenac",
+    "photoFile": "world-068.webp"
+  },
+  {
+    "id": "world-069",
+    "group": "world",
+    "nameZh": "墨西哥奇琴伊察玛雅金字塔",
+    "nameEn": "Chichén Itzá",
+    "wikiTitle": "Chichen Itza",
+    "photoFile": "world-069.webp"
+  },
+  {
+    "id": "world-070",
+    "group": "world",
+    "nameZh": "瓜纳华托彩色山城",
+    "nameEn": "Guanajuato",
+    "wikiTitle": "Guanajuato",
+    "photoFile": "world-070.webp"
+  },
+  {
+    "id": "world-071",
+    "group": "world",
+    "nameZh": "哈瓦那老城",
+    "nameEn": "Old Havana",
+    "wikiTitle": "Old Havana",
+    "photoFile": "world-071.webp"
+  },
+  {
+    "id": "world-072",
+    "group": "world",
+    "nameZh": "哥斯达黎加阿雷纳尔火山雨林",
+    "nameEn": "Arenal Volcano & Cloud Forest",
+    "wikiTitle": "Arenal Volcano",
+    "photoFile": "world-072.webp"
+  },
+  {
+    "id": "world-073",
+    "group": "world",
+    "nameZh": "秘鲁马丘比丘",
+    "nameEn": "Machu Picchu",
+    "wikiTitle": "Machu Picchu",
+    "photoFile": "world-073.webp"
+  },
+  {
+    "id": "world-074",
+    "group": "world",
+    "nameZh": "玻利维亚乌尤尼盐沼",
+    "nameEn": "Salar de Uyuni",
+    "wikiTitle": "Salar de Uyuni",
+    "photoFile": "world-074.webp"
+  },
+  {
+    "id": "world-075",
+    "group": "world",
+    "nameZh": "里约热内卢基督像与糖面包山",
+    "nameEn": "Christ the Redeemer, Rio",
+    "wikiTitle": "Christ the Redeemer (statue)",
+    "photoFile": "world-075.webp"
+  },
+  {
+    "id": "world-076",
+    "group": "world",
+    "nameZh": "伊瓜苏大瀑布",
+    "nameEn": "Iguazu Falls",
+    "wikiTitle": "Iguazu Falls",
+    "photoFile": "world-076.webp"
+  },
+  {
+    "id": "world-077",
+    "group": "world",
+    "nameZh": "智利百内国家公园",
+    "nameEn": "Torres del Paine",
+    "wikiTitle": "Torres del Paine National Park",
+    "photoFile": "world-077.webp"
+  },
+  {
+    "id": "world-078",
+    "group": "world",
+    "nameZh": "阿根廷莫雷诺冰川",
+    "nameEn": "Perito Moreno Glacier",
+    "wikiTitle": "Perito Moreno Glacier",
+    "photoFile": "world-078.webp"
+  },
+  {
+    "id": "world-079",
+    "group": "world",
+    "nameZh": "复活节岛摩艾石像",
+    "nameEn": "Easter Island (Rapa Nui)",
+    "wikiTitle": "Moai",
+    "photoFile": "world-079.webp"
+  },
+  {
+    "id": "world-080",
+    "group": "world",
+    "nameZh": "厄瓜多尔加拉帕戈斯群岛",
+    "nameEn": "Galápagos Islands",
+    "wikiTitle": "Galápagos Islands",
+    "photoFile": "world-080.webp"
+  },
+  {
+    "id": "world-081",
+    "group": "world",
+    "nameZh": "秘鲁彩虹山",
+    "nameEn": "Vinicunca (Rainbow Mountain)",
+    "wikiTitle": "Vinicunca",
+    "photoFile": "world-081.webp"
+  },
+  {
+    "id": "world-082",
+    "group": "world",
+    "nameZh": "乌斯怀亚世界尽头灯塔",
+    "nameEn": "Ushuaia & Tierra del Fuego",
+    "wikiTitle": "Ushuaia",
+    "photoFile": "world-082.webp"
+  },
+  {
+    "id": "world-083",
+    "group": "world",
+    "nameZh": "埃及吉萨大金字塔与狮身人面像",
+    "nameEn": "Pyramids of Giza",
+    "wikiTitle": "Giza pyramid complex",
+    "photoFile": "world-083.webp"
+  },
+  {
+    "id": "world-084",
+    "group": "world",
+    "nameZh": "埃及卢克索神庙与帝王谷",
+    "nameEn": "Luxor & Karnak Temple",
+    "wikiTitle": "Karnak",
+    "photoFile": "world-084.webp"
+  },
+  {
+    "id": "world-085",
+    "group": "world",
+    "nameZh": "摩洛哥撒哈拉梅尔祖卡沙海",
+    "nameEn": "Sahara Desert (Erg Chebbi)",
+    "wikiTitle": "Erg Chebbi",
+    "photoFile": "world-085.webp"
+  },
+  {
+    "id": "world-086",
+    "group": "world",
+    "nameZh": "摩洛哥舍夫沙万蓝色山城",
+    "nameEn": "Chefchaouen",
+    "wikiTitle": "Chefchaouen",
+    "photoFile": "world-086.webp"
+  },
+  {
+    "id": "world-087",
+    "group": "world",
+    "nameZh": "坦桑尼亚塞伦盖蒂大草原",
+    "nameEn": "Serengeti National Park",
+    "wikiTitle": "Serengeti",
+    "photoFile": "world-087.webp"
+  },
+  {
+    "id": "world-088",
+    "group": "world",
+    "nameZh": "乞力马扎罗雪山",
+    "nameEn": "Mount Kilimanjaro",
+    "wikiTitle": "Mount Kilimanjaro",
+    "photoFile": "world-088.webp"
+  },
+  {
+    "id": "world-089",
+    "group": "world",
+    "nameZh": "维多利亚大瀑布",
+    "nameEn": "Victoria Falls",
+    "wikiTitle": "Victoria Falls",
+    "photoFile": "world-089.webp"
+  },
+  {
+    "id": "world-090",
+    "group": "world",
+    "nameZh": "南非开普敦桌山与好望角",
+    "nameEn": "Table Mountain & Cape of Good Hope",
+    "wikiTitle": "Table Mountain",
+    "photoFile": "world-090.webp"
+  },
+  {
+    "id": "world-091",
+    "group": "world",
+    "nameZh": "纳米比亚死亡谷红沙丘",
+    "nameEn": "Sossusvlei & Deadvlei",
+    "wikiTitle": "Deadvlei",
+    "photoFile": "world-091.webp"
+  },
+  {
+    "id": "world-092",
+    "group": "world",
+    "nameZh": "马达加斯加猴面包树大道",
+    "nameEn": "Avenue of the Baobabs",
+    "wikiTitle": "Avenue of the Baobabs",
+    "photoFile": "world-092.webp"
+  },
+  {
+    "id": "world-093",
+    "group": "world",
+    "nameZh": "悉尼歌剧院与海港大桥",
+    "nameEn": "Sydney Opera House",
+    "wikiTitle": "Sydney Opera House",
+    "photoFile": "world-093.webp"
+  },
+  {
+    "id": "world-094",
+    "group": "world",
+    "nameZh": "大堡礁心形礁",
+    "nameEn": "Great Barrier Reef",
+    "wikiTitle": "Great Barrier Reef",
+    "photoFile": "world-094.webp"
+  },
+  {
+    "id": "world-095",
+    "group": "world",
+    "nameZh": "乌鲁鲁巨岩",
+    "nameEn": "Uluru (Ayers Rock)",
+    "wikiTitle": "Uluru",
+    "photoFile": "world-095.webp"
+  },
+  {
+    "id": "world-096",
+    "group": "world",
+    "nameZh": "澳大利亚大洋路十二门徒岩",
+    "nameEn": "Twelve Apostles, Great Ocean Road",
+    "wikiTitle": "The Twelve Apostles (Victoria)",
+    "photoFile": "world-096.webp"
+  },
+  {
+    "id": "world-097",
+    "group": "world",
+    "nameZh": "新西兰米尔福德峡湾",
+    "nameEn": "Milford Sound",
+    "wikiTitle": "Milford Sound",
+    "photoFile": "world-097.webp"
+  },
+  {
+    "id": "world-098",
+    "group": "world",
+    "nameZh": "皇后镇与瓦卡蒂普湖",
+    "nameEn": "Queenstown & Lake Wakatipu",
+    "wikiTitle": "Queenstown, New Zealand",
+    "photoFile": "world-098.webp"
+  },
+  {
+    "id": "world-099",
+    "group": "world",
+    "nameZh": "特卡波湖星空保护区与好牧羊人教堂",
+    "nameEn": "Lake Tekapo & Church of the Good Shepherd",
+    "wikiTitle": "Lake Tekapo",
+    "photoFile": "world-099.webp"
+  },
+  {
+    "id": "world-100",
+    "group": "world",
+    "nameZh": "大溪地波拉波拉岛",
+    "nameEn": "Bora Bora",
+    "wikiTitle": "Bora Bora",
+    "photoFile": "world-100.webp"
+  }
+]

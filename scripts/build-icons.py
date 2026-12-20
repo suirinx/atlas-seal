@@ -1,0 +1,416 @@
+#!/usr/bin/env python3
+"""
+AtlasSeal multi-platform icon generator.
+
+Generates:
+  1. Desktop icons (apps/desktop/resources/icon.png [512x512 RGBA] & icon.ico) from
+     assets-src/app-icon-master.jpg, with all 9 RGBA PNG ICO frames
+     [16, 20, 24, 32, 40, 48, 64, 128, 256].
+  2. Android adaptive & legacy mipmap icon assets under
+     apps/mobile/resources/android-icons/, including:
+       - mipmap-{mdpi,hdpi,xhdpi,xxhdpi,xxxhdpi}/ic_launcher.png & ic_launcher_round.png
+       - drawable-nodpi/ic_launcher_foreground.png (432x432 soft-feathered safe-zone artwork)
+       - values/ic_launcher_background.xml (#07101E)
+       - drawable/ic_launcher_background.xml (108dp vector)
+       - drawable/ic_launcher_foreground.xml (108dp vector within [21, 87] safe zone)
+       - drawable/ic_launcher_monochrome.xml (108dp #FFFFFF vector within [21, 87] safe zone)
+       - mipmap-anydpi-v26/ic_launcher.xml & ic_launcher_round.xml
+
+Usage:
+  uv run --with pillow python scripts/build-icons.py
+"""
+
+from __future__ import annotations
+
+import argparse
+import io
+import math
+import struct
+from pathlib import Path
+from PIL import Image, ImageDraw, ImageEnhance, ImageFilter
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+MASTER_SRC = REPO_ROOT / "assets-src" / "app-icon-master.jpg"
+DESKTOP_RES = REPO_ROOT / "apps" / "desktop" / "resources"
+ANDROID_RES = REPO_ROOT / "apps" / "mobile" / "resources" / "android-icons"
+
+ICO_SIZES = [16, 20, 24, 32, 40, 48, 64, 128, 256]
+MIPMAPS = [
+    ("mipmap-mdpi", 48),
+    ("mipmap-hdpi", 72),
+    ("mipmap-xhdpi", 96),
+    ("mipmap-xxhdpi", 144),
+    ("mipmap-xxxhdpi", 192),
+]
+
+BG_HEX = "#07101E"
+BG_RGB = (7, 16, 30)
+
+
+def load_master_square(src: Path, shift_up_ratio: float = 0.0) -> Image.Image:
+    """Load source artwork as an RGBA square image, optionally nudging crop slightly upward."""
+    img = Image.open(src).convert("RGBA")
+    w, h = img.size
+    side = min(w, h)
+    left = (w - side) // 2
+    top = max(0, min(h - side, int((h - side) // 2 - side * shift_up_ratio)))
+    if w != h:
+        img = img.crop((left, top, left + side, top + side))
+    return img
+
+
+def make_rounded_mask(size: int, radius_ratio: float) -> Image.Image:
+    """Create a smooth 4x supersampled rounded-rectangle alpha mask."""
+    scale = 4
+    big = size * scale
+    radius = int(round(big * radius_ratio))
+    mask = Image.new("L", (big, big), 0)
+    draw = ImageDraw.Draw(mask)
+    draw.rounded_rectangle((0, 0, big - 1, big - 1), radius=radius, fill=255)
+    return mask.resize((size, size), Image.Resampling.LANCZOS)
+
+
+def make_circle_mask(size: int) -> Image.Image:
+    """Create a smooth 4x supersampled circular alpha mask."""
+    scale = 4
+    big = size * scale
+    mask = Image.new("L", (big, big), 0)
+    draw = ImageDraw.Draw(mask)
+    draw.ellipse((0, 0, big - 1, big - 1), fill=255)
+    return mask.resize((size, size), Image.Resampling.LANCZOS)
+
+
+def add_subtle_rim(img: Image.Image, circular: bool = False, radius_ratio: float = 0.20) -> Image.Image:
+    """Add a refined warm champagne-gold inner hairline rim so dark icons read cleanly on dark bars."""
+    size = img.size[0]
+    scale = 2
+    big = size * scale
+    overlay = Image.new("RGBA", (big, big), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(overlay)
+    stroke = max(2, int(round(big * 0.008)))
+    pad = stroke // 2 + 1
+    rim_color = (229, 185, 92, 78)  # subtle Nocturne Gold rim
+    if circular:
+        draw.ellipse((pad, pad, big - 1 - pad, big - 1 - pad), outline=rim_color, width=stroke)
+    else:
+        radius = int(round(big * radius_ratio))
+        draw.rounded_rectangle(
+            (pad, pad, big - 1 - pad, big - 1 - pad),
+            radius=radius,
+            outline=rim_color,
+            width=stroke,
+        )
+    overlay_small = overlay.resize((size, size), Image.Resampling.LANCZOS)
+    return Image.alpha_composite(img, overlay_small)
+
+
+def render_framed_icon(master: Image.Image, size: int, circular: bool = False) -> Image.Image:
+    """Render crisp RGBA icon with supersampled rounded/circular mask and subtle rim."""
+    if circular:
+        # Slight vertical framing adjustment so the traveler and lantern sit comfortably in the circle.
+        ms = master.size[0]
+        crop_pad = int(ms * 0.03)
+        cropped = master.crop((crop_pad, 0, ms - crop_pad, ms - 2 * crop_pad))
+        base = cropped.resize((size, size), Image.Resampling.LANCZOS)
+    else:
+        base = master.resize((size, size), Image.Resampling.LANCZOS)
+
+    if size <= 48:
+        # Boost micro-contrast gently so Milky Way arc & lantern spark remain crisp at small taskbar sizes.
+        rgb = base.convert("RGB")
+        rgb = ImageEnhance.Contrast(rgb).enhance(1.10)
+        rgb = ImageEnhance.Color(rgb).enhance(1.08)
+        rgb = rgb.filter(ImageFilter.UnsharpMask(radius=0.8, percent=115, threshold=2))
+        base = rgb.convert("RGBA")
+
+    framed = add_subtle_rim(base, circular=circular, radius_ratio=0.20)
+    mask = make_circle_mask(size) if circular else make_rounded_mask(size, radius_ratio=0.20)
+    framed.putalpha(mask)
+    return framed
+
+
+def encode_rgba_png(img: Image.Image) -> bytes:
+    """Force 8-bit RGBA PNG (IHDR colorType=6, bitDepth=8) with high compression."""
+    rgba = img.convert("RGBA").copy()
+    # Zero RGB of fully transparent pixels (alpha == 0) for cleaner lossless PNG deflate compression.
+    pixels = rgba.load()
+    w, h = rgba.size
+    for y in range(h):
+        for x in range(w):
+            if pixels[x, y][3] == 0:
+                pixels[x, y] = (0, 0, 0, 0)
+    buf = io.BytesIO()
+    rgba.save(buf, format="PNG", optimize=True, compress_level=9)
+    raw = buf.getvalue()
+    # Sanity check IHDR colorType==6, bitDepth==8
+    assert raw[:8] == b"\x89PNG\r\n\x1a\n", "Invalid PNG header"
+    assert raw[24] == 8 and raw[25] == 6, f"Expected 8-bit RGBA PNG, got bitDepth={raw[24]} colorType={raw[25]}"
+    return raw
+
+
+def write_png_ico(frames: list[tuple[int, bytes]], out_path: Path) -> None:
+    """Write a multi-size Windows ICO file embedding 8-bit RGBA PNG frames."""
+    count = len(frames)
+    header = struct.pack("<HHH", 0, 1, count)
+    offset = 6 + count * 16
+    entries = []
+    payloads = []
+    for size, png_bytes in frames:
+        dim = 0 if size >= 256 else size
+        entry = struct.pack(
+            "<BBBBHHII",
+            dim,            # bWidth (0 means 256)
+            dim,            # bHeight (0 means 256)
+            0,              # bColorCount
+            0,              # bReserved
+            1,              # wPlanes
+            32,             # wBitCount (32-bit RGBA)
+            len(png_bytes), # dwBytesInRes
+            offset,         # dwImageOffset
+        )
+        entries.append(entry)
+        payloads.append(png_bytes)
+        offset += len(png_bytes)
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    out_path.write_bytes(header + b"".join(entries) + b"".join(payloads))
+
+
+def build_desktop_icons(master: Image.Image) -> None:
+    DESKTOP_RES.mkdir(parents=True, exist_ok=True)
+    icon_512 = render_framed_icon(master, 512, circular=False)
+    png_512 = encode_rgba_png(icon_512)
+    (DESKTOP_RES / "icon.png").write_bytes(png_512)
+
+    ico_frames: list[tuple[int, bytes]] = []
+    for sz in ICO_SIZES:
+        frame_img = render_framed_icon(master, sz, circular=False)
+        ico_frames.append((sz, encode_rgba_png(frame_img)))
+    write_png_ico(ico_frames, DESKTOP_RES / "icon.ico")
+    print(
+        f"[build-icons] Desktop icon.png (512x512, {len(png_512):,} B) + "
+        f"icon.ico ({(DESKTOP_RES / 'icon.ico').stat().st_size:,} B, {len(ICO_SIZES)} sizes)"
+    )
+
+
+def build_android_foreground_png(master: Image.Image, out_path: Path) -> None:
+    """
+    Create 432x432 Android adaptive icon foreground PNG:
+      - Frames the Milky Way + solitary lantern traveler cleanly inside the central 66% safe zone.
+      - Applies a soft radial edge feather so the artwork blends seamlessly into #07101E
+        under circular, squircle, rounded-square, and teardrop launcher masks.
+    """
+    canvas_size = 432
+    # Place scaled master artwork at 78% of canvas (336x336) centered slightly higher (-4px)
+    # so the Milky Way core and lantern traveler stay solidly inside the 66% safe circle (285px)
+    # while starry edges softly feather out to transparent before the outer boundary.
+    art_size = 340
+    art = master.resize((art_size, art_size), Image.Resampling.LANCZOS)
+
+    # Create radial feather alpha mask for the artwork layer
+    mask = Image.new("L", (art_size, art_size), 0)
+    cx = (art_size - 1) / 2.0
+    cy = (art_size - 1) / 2.0
+    r_inner = art_size * 0.39  # 100% opaque throughout the entire safe zone
+    r_outer = art_size * 0.50  # smooth cosine feather to 0 at edge
+    pixels = mask.load()
+    for y in range(art_size):
+        dy = y - cy
+        for x in range(art_size):
+            dx = x - cx
+            dist = math.hypot(dx, dy)
+            if dist <= r_inner:
+                a = 255
+            elif dist >= r_outer:
+                a = 0
+            else:
+                t = (dist - r_inner) / (r_outer - r_inner)
+                a = int(round(255 * 0.5 * (1.0 + math.cos(math.pi * t))))
+            pixels[x, y] = a
+
+    art.putalpha(mask)
+
+    canvas = Image.new("RGBA", (canvas_size, canvas_size), (0, 0, 0, 0))
+    offset_x = (canvas_size - art_size) // 2
+    offset_y = (canvas_size - art_size) // 2 - 4
+    canvas.alpha_composite(art, (offset_x, offset_y))
+
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    out_path.write_bytes(encode_rgba_png(canvas))
+
+
+def write_android_xml_resources() -> None:
+    # 1. values/ic_launcher_background.xml (#07101E)
+    values_dir = ANDROID_RES / "values"
+    values_dir.mkdir(parents=True, exist_ok=True)
+    (values_dir / "ic_launcher_background.xml").write_text(
+        '<?xml version="1.0" encoding="utf-8"?>\n'
+        "<resources>\n"
+        f'    <color name="ic_launcher_background">{BG_HEX}</color>\n'
+        "</resources>\n",
+        encoding="utf-8",
+    )
+
+    drawable_dir = ANDROID_RES / "drawable"
+    drawable_dir.mkdir(parents=True, exist_ok=True)
+
+    # 2. drawable/ic_launcher_background.xml (108dp VectorDrawable matching midnight navy #07101E)
+    (drawable_dir / "ic_launcher_background.xml").write_text(
+        '<?xml version="1.0" encoding="utf-8"?>\n'
+        '<vector xmlns:android="http://schemas.android.com/apk/res/android"\n'
+        '    android:width="108dp"\n'
+        '    android:height="108dp"\n'
+        '    android:viewportWidth="108"\n'
+        '    android:viewportHeight="108">\n'
+        '    <path\n'
+        f'        android:fillColor="{BG_HEX}"\n'
+        '        android:pathData="M0,0 L108,0 L108,108 L0,108 Z" />\n'
+        '    <path\n'
+        '        android:fillColor="#0C1930"\n'
+        '        android:pathData="M0,0 L108,0 L108,74 L0,74 Z" />\n'
+        '    <path\n'
+        '        android:fillColor="#050C17"\n'
+        '        android:pathData="M0,74 L108,74 L108,108 L0,108 Z" />\n'
+        "</vector>\n",
+        encoding="utf-8",
+    )
+
+    # 3. drawable/ic_launcher_foreground.xml (108dp vector fallback strictly inside [21, 87] safe zone;
+    #    on Android devices, drawable-nodpi/ic_launcher_foreground.png takes density precedence!)
+    (drawable_dir / "ic_launcher_foreground.xml").write_text(
+        '<?xml version="1.0" encoding="utf-8"?>\n'
+        '<vector xmlns:android="http://schemas.android.com/apk/res/android"\n'
+        '    android:width="108dp"\n'
+        '    android:height="108dp"\n'
+        '    android:viewportWidth="108"\n'
+        '    android:viewportHeight="108">\n'
+        '    <!-- Diagonal Milky Way nebular sweep inside [21, 87] safe zone -->\n'
+        '    <path\n'
+        '        android:fillColor="#263B5E"\n'
+        '        android:pathData="M26,24 C39,31 55,44 76,61 L82,55 C63,39 47,27 32,22 Z" />\n'
+        '    <path\n'
+        '        android:fillColor="#D9B46A"\n'
+        '        android:fillAlpha="0.65"\n'
+        '        android:pathData="M31,26 C44,35 58,47 73,60 L77,57 C62,44 48,32 34,24 Z" />\n'
+        '    <!-- Four-point starlight glints -->\n'
+        '    <path\n'
+        '        android:fillColor="#F6D78B"\n'
+        '        android:pathData="M65,30 L66.5,33.5 L70,35 L66.5,36.5 L65,40 L63.5,36.5 L60,35 L63.5,33.5 Z" />\n'
+        '    <path\n'
+        '        android:fillColor="#E9EEF8"\n'
+        '        android:pathData="M34,42 L35,44 L37,45 L35,46 L34,48 L33,46 L31,45 L33,44 Z" />\n'
+        '    <!-- Calm night ocean horizon shimmer -->\n'
+        '    <path\n'
+        '        android:fillColor="#182C4A"\n'
+        '        android:pathData="M24,66 L84,66 L84,68 L24,68 Z" />\n'
+        '    <!-- Coastal dark rocky cliff headland -->\n'
+        '    <path\n'
+        '        android:fillColor="#0B1322"\n'
+        '        android:pathData="M30,84 L38,76 L46,74 L58,74 L67,77 L78,84 Z" />\n'
+        '    <!-- Solitary traveler silhouette -->\n'
+        '    <path\n'
+        '        android:fillColor="#111C2E"\n'
+        '        android:pathData="M51,63 L55,63 L55,66 L56,67 L56,74 L54.5,74 L54.5,70 L53.5,70 L53.5,74 L52,74 L52,67 L51,66 Z" />\n'
+        '    <!-- Warm glowing lantern -->\n'
+        '    <path\n'
+        '        android:fillColor="#F6D78B"\n'
+        '        android:pathData="M58,69 L60,67 L62,69 L60,71 Z" />\n'
+        '    <path\n'
+        '        android:fillColor="#FFF4CC"\n'
+        '        android:pathData="M59,69 L60,68 L61,69 L60,70 Z" />\n'
+        "</vector>\n",
+        encoding="utf-8",
+    )
+
+    # 4. drawable/ic_launcher_monochrome.xml (Android 13+ Material You themed icon silhouette,
+    #    strictly #FFFFFF and strictly within [21, 87] safe zone)
+    (drawable_dir / "ic_launcher_monochrome.xml").write_text(
+        '<?xml version="1.0" encoding="utf-8"?>\n'
+        '<vector xmlns:android="http://schemas.android.com/apk/res/android"\n'
+        '    android:width="108dp"\n'
+        '    android:height="108dp"\n'
+        '    android:viewportWidth="108"\n'
+        '    android:viewportHeight="108">\n'
+        '    <!-- Diagonal Milky Way star arc -->\n'
+        '    <path\n'
+        '        android:fillColor="#FFFFFF"\n'
+        '        android:pathData="M27,25 C40,32 56,45 75,60 L79,56 C61,41 46,29 31,23 Z" />\n'
+        '    <!-- Starlight diamonds flanking the Milky Way -->\n'
+        '    <path\n'
+        '        android:fillColor="#FFFFFF"\n'
+        '        android:pathData="M67,29 L68.6,33.4 L73,35 L68.6,36.6 L67,41 L65.4,36.6 L61,35 L65.4,33.4 Z" />\n'
+        '    <path\n'
+        '        android:fillColor="#FFFFFF"\n'
+        '        android:pathData="M34,42 L35.2,44.8 L38,46 L35.2,47.2 L34,50 L32.8,47.2 L30,46 L32.8,44.8 Z" />\n'
+        '    <path\n'
+        '        android:fillColor="#FFFFFF"\n'
+        '        android:pathData="M48,25 L49,27 L51,28 L49,29 L48,31 L47,29 L45,28 L47,27 Z" />\n'
+        '    <!-- Horizon line broken by traveler & lantern -->\n'
+        '    <path\n'
+        '        android:fillColor="#FFFFFF"\n'
+        '        android:pathData="M25,66 L46,66 L46,68 L25,68 Z" />\n'
+        '    <path\n'
+        '        android:fillColor="#FFFFFF"\n'
+        '        android:pathData="M64,66 L83,66 L83,68 L64,68 Z" />\n'
+        '    <!-- Solitary traveler & glowing lantern on coastal cliff -->\n'
+        '    <path\n'
+        '        android:fillColor="#FFFFFF"\n'
+        '        android:pathData="M53,61 L55,61 L55,63 L56.5,64.5 L56.5,73 L55,73 L55,69.5 L53,69.5 L53,73 L51.5,73 L51.5,64.5 L53,63 Z" />\n'
+        '    <path\n'
+        '        android:fillColor="#FFFFFF"\n'
+        '        android:pathData="M59.5,65.5 L61,68.5 L64,70 L61,71.5 L59.5,74.5 L58,71.5 L55,70 L58,68.5 Z" />\n'
+        '    <path\n'
+        '        android:fillColor="#FFFFFF"\n'
+        '        android:pathData="M32,83 L40,76 L48,74.5 L60,74.5 L68,77 L76,83 Z" />\n'
+        "</vector>\n",
+        encoding="utf-8",
+    )
+
+    # 5. mipmap-anydpi-v26/ic_launcher.xml & ic_launcher_round.xml
+    anydpi_dir = ANDROID_RES / "mipmap-anydpi-v26"
+    anydpi_dir.mkdir(parents=True, exist_ok=True)
+    adaptive_xml = (
+        '<?xml version="1.0" encoding="utf-8"?>\n'
+        '<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\n'
+        '    <background android:drawable="@drawable/ic_launcher_background" />\n'
+        '    <foreground android:drawable="@drawable/ic_launcher_foreground" />\n'
+        '    <monochrome android:drawable="@drawable/ic_launcher_monochrome" />\n'
+        "</adaptive-icon>\n"
+    )
+    (anydpi_dir / "ic_launcher.xml").write_text(adaptive_xml, encoding="utf-8")
+    (anydpi_dir / "ic_launcher_round.xml").write_text(adaptive_xml, encoding="utf-8")
+
+
+def build_android_icons(master: Image.Image) -> None:
+    ANDROID_RES.mkdir(parents=True, exist_ok=True)
+    for folder, size in MIPMAPS:
+        d = ANDROID_RES / folder
+        d.mkdir(parents=True, exist_ok=True)
+        sq = render_framed_icon(master, size, circular=False)
+        rd = render_framed_icon(master, size, circular=True)
+        (d / "ic_launcher.png").write_bytes(encode_rgba_png(sq))
+        (d / "ic_launcher_round.png").write_bytes(encode_rgba_png(rd))
+
+    build_android_foreground_png(master, ANDROID_RES / "drawable-nodpi" / "ic_launcher_foreground.png")
+    write_android_xml_resources()
+    print(f"[build-icons] Android icon assets generated in {ANDROID_RES.relative_to(REPO_ROOT)}")
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="AtlasSeal multi-platform icon generator.")
+    parser.add_argument("--desktop-only", action="store_true", help="Only regenerate desktop icon.png and icon.ico.")
+    parser.add_argument("--android-only", action="store_true", help="Only regenerate Android icon assets.")
+    args = parser.parse_args()
+
+    if not MASTER_SRC.exists():
+        raise FileNotFoundError(f"Master icon artwork not found: {MASTER_SRC}")
+    master = load_master_square(MASTER_SRC)
+    print(f"[build-icons] Loaded master artwork {MASTER_SRC.name} ({master.size[0]}x{master.size[1]})")
+    if not args.android_only:
+        build_desktop_icons(master)
+    if not args.desktop_only:
+        build_android_icons(master)
+    print("[build-icons] DONE.")
+
+
+if __name__ == "__main__":
+    main()

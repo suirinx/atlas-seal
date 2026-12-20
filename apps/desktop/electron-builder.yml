@@ -1,0 +1,45 @@
+appId: "app.atlasseal.desktop"
+productName: "AtlasSeal"
+copyright: "Copyright © 2026 AtlasSeal"
+asar: true
+compression: maximum
+afterPack: scripts/prune-locales.cjs
+directories:
+  buildResources: resources
+  output: release
+files:
+  - '!**/.vscode/*'
+  - '!DESIGN.md'
+  - '!.impeccable/**'
+  - '!PRODUCT.md'
+  - '!*.tsbuildinfo'
+  - '!src/*'
+  - '!tests/*'
+  - '!scripts/*'
+  - '!e2e/*'
+  - '!node_modules/**/tests/**/*'
+  - '!node_modules/**/*.test.*'
+  - '!node_modules/**/*.map'
+  - 'out/**/*'
+  - 'resources/icon.ico'
+  - 'resources/icon.png'
+win:
+  executableName: "AtlasSeal"
+  icon: resources/icon.ico
+  target:
+    - target: nsis
+      arch:
+        - x64
+    - target: portable
+      arch:
+        - x64
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: "AtlasSeal"
+  artifactName: '${productName}-Setup-${version}.${ext}'
+portable:
+  artifactName: '${productName}-${version}-portable.${ext}'

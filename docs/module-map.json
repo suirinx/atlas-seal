@@ -1,0 +1,71 @@
+{
+  "preset": "shared-ts-app",
+  "appRoot": ".",
+  "modules": [
+    {
+      "name": "core-catalogs",
+      "path": "packages/core/src/schema.ts",
+      "targetedTest": "npx vitest run packages/core/src/__tests__/catalogsAndI18n.test.ts"
+    },
+    {
+      "name": "core-passport-mustvisit-blindbox",
+      "path": "packages/core/src/engines/passportEngine.ts",
+      "targetedTest": "npx vitest run packages/core/src/__tests__/passportMustVisitBlindBox.test.ts"
+    },
+    {
+      "name": "core-visa",
+      "path": "packages/core/src/engines/visaEngine.ts",
+      "targetedTest": "npx vitest run packages/core/src/__tests__/visaEngine.test.ts"
+    },
+    {
+      "name": "core-parallel",
+      "path": "packages/core/src/engines/parallelEngine.ts",
+      "targetedTest": "npx vitest run packages/core/src/__tests__/parallelEngine.test.ts"
+    },
+    {
+      "name": "core-intake-stats-privacy",
+      "path": "packages/core/src/privacy.ts",
+      "targetedTest": "npx vitest run packages/core/src/__tests__/intakeStatsPrivacyDemo.test.ts"
+    },
+    {
+      "name": "storage",
+      "path": "packages/storage/src/indexedDbStore.ts",
+      "targetedTest": "npx vitest run packages/storage/src/storage.test.ts"
+    },
+    {
+      "name": "sync",
+      "path": "packages/sync/src/sealpack.ts",
+      "targetedTest": "npx vitest run packages/sync/src/sync.test.ts"
+    },
+    {
+      "name": "ui",
+      "path": "packages/ui/src/AtlasSealApp.tsx",
+      "targetedTest": "npm run typecheck && npm run build:web"
+    },
+    {
+      "name": "web",
+      "path": "apps/web/src/main.tsx",
+      "targetedTest": "npm run build:web && npm run test:e2e:web"
+    },
+    {
+      "name": "desktop-main",
+      "path": "apps/desktop/src/main/index.ts",
+      "targetedTest": "npm run build:desktop && npm run test:e2e:desktop"
+    },
+    {
+      "name": "desktop-sqlite",
+      "path": "apps/desktop/src/main/sqliteStore.ts",
+      "targetedTest": "npm run pack:desktop:dir && npm run smoke:desktop:packaged"
+    },
+    {
+      "name": "desktop-lan",
+      "path": "apps/desktop/src/main/lanSyncServer.ts",
+      "targetedTest": "npm run build:desktop && npm run test:e2e:desktop"
+    },
+    {
+      "name": "mobile",
+      "path": "apps/mobile/capacitor.config.ts",
+      "targetedTest": "npm run sync:mobile"
+    }
+  ]
+}

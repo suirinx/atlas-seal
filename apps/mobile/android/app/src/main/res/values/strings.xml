@@ -1,0 +1,12 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">AtlasSeal</string>
+    <string name="title_activity_main">AtlasSeal</string>
+    <string name="package_name" translatable="false">app.atlasseal.travel</string>
+    <string name="custom_url_scheme" translatable="false">app.atlasseal.travel</string>
+    <string name="location_channel_name">Active Trip Recording</string>
+    <string name="location_channel_description">Visible notification shown only while you actively record a trip.</string>
+    <string name="location_notification_title">星篆正在记录本次行程 / AtlasSeal recording active trip</string>
+    <string name="location_notification_body">Active session only — stops immediately when paused or ended.</string>
+    <string name="location_notification_stop">Stop / 结束</string>
+</resources>

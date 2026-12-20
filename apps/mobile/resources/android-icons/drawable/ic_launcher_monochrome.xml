@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Diagonal Milky Way star arc -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M27,25 C40,32 56,45 75,60 L79,56 C61,41 46,29 31,23 Z" />
+    <!-- Starlight diamonds flanking the Milky Way -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M67,29 L68.6,33.4 L73,35 L68.6,36.6 L67,41 L65.4,36.6 L61,35 L65.4,33.4 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M34,42 L35.2,44.8 L38,46 L35.2,47.2 L34,50 L32.8,47.2 L30,46 L32.8,44.8 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M48,25 L49,27 L51,28 L49,29 L48,31 L47,29 L45,28 L47,27 Z" />
+    <!-- Horizon line broken by traveler & lantern -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M25,66 L46,66 L46,68 L25,68 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M64,66 L83,66 L83,68 L64,68 Z" />
+    <!-- Solitary traveler & glowing lantern on coastal cliff -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M53,61 L55,61 L55,63 L56.5,64.5 L56.5,73 L55,73 L55,69.5 L53,69.5 L53,73 L51.5,73 L51.5,64.5 L53,63 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M59.5,65.5 L61,68.5 L64,70 L61,71.5 L59.5,74.5 L58,71.5 L55,70 L58,68.5 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M32,83 L40,76 L48,74.5 L60,74.5 L68,77 L76,83 Z" />
+</vector>

@@ -1,0 +1,14 @@
+{
+  "name": "@atlas-seal/core",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./demo": "./src/demoData.ts",
+    "./intake": "./src/engines/intakeEngine.ts"
+  }
+}

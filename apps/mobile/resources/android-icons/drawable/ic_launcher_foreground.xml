@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Diagonal Milky Way nebular sweep inside [21, 87] safe zone -->
+    <path
+        android:fillColor="#263B5E"
+        android:pathData="M26,24 C39,31 55,44 76,61 L82,55 C63,39 47,27 32,22 Z" />
+    <path
+        android:fillColor="#D9B46A"
+        android:fillAlpha="0.65"
+        android:pathData="M31,26 C44,35 58,47 73,60 L77,57 C62,44 48,32 34,24 Z" />
+    <!-- Four-point starlight glints -->
+    <path
+        android:fillColor="#F6D78B"
+        android:pathData="M65,30 L66.5,33.5 L70,35 L66.5,36.5 L65,40 L63.5,36.5 L60,35 L63.5,33.5 Z" />
+    <path
+        android:fillColor="#E9EEF8"
+        android:pathData="M34,42 L35,44 L37,45 L35,46 L34,48 L33,46 L31,45 L33,44 Z" />
+    <!-- Calm night ocean horizon shimmer -->
+    <path
+        android:fillColor="#182C4A"
+        android:pathData="M24,66 L84,66 L84,68 L24,68 Z" />
+    <!-- Coastal dark rocky cliff headland -->
+    <path
+        android:fillColor="#0B1322"
+        android:pathData="M30,84 L38,76 L46,74 L58,74 L67,77 L78,84 Z" />
+    <!-- Solitary traveler silhouette -->
+    <path
+        android:fillColor="#111C2E"
+        android:pathData="M51,63 L55,63 L55,66 L56,67 L56,74 L54.5,74 L54.5,70 L53.5,70 L53.5,74 L52,74 L52,67 L51,66 Z" />
+    <!-- Warm glowing lantern -->
+    <path
+        android:fillColor="#F6D78B"
+        android:pathData="M58,69 L60,67 L62,69 L60,71 Z" />
+    <path
+        android:fillColor="#FFF4CC"
+        android:pathData="M59,69 L60,68 L61,69 L60,70 Z" />
+</vector>

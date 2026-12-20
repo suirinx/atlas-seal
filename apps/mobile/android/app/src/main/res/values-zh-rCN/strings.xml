@@ -1,0 +1,10 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">星篆 · AtlasSeal</string>
+    <string name="title_activity_main">星篆 · AtlasSeal</string>
+    <string name="location_channel_name">单次行程记录</string>
+    <string name="location_channel_description">仅在手动开始行程记录时显示的常驻通知，暂停或结束即刻停止定位。</string>
+    <string name="location_notification_title">星篆正在记录本次行程 / AtlasSeal recording active trip</string>
+    <string name="location_notification_body">仅本次行程有效，暂停或结束将立即关闭定位服务。</string>
+    <string name="location_notification_stop">结束记录</string>
+</resources>
