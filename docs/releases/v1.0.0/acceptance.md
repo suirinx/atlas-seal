@@ -42,4 +42,4 @@
 
 ## 3. Pre-Public Security & Hygiene Convergence
 
-- Independent pre-public audit verified **0 CRITICAL / 0 HIGH / 0 MEDIUM / 0 LOW** open findings across source code, workflows, `README.md`, 6 `docs/screenshots/*.png` (pure `[IHDR, IDAT, IEND]`, 0 EXIF/text metadata), `app.asar`, fused `AtlasSeal.exe`, `app-release.apk`, and the clean `v1.0.0` Git history.
+- Independent pre-public audit verified **0 CRITICAL / 0 HIGH / 0 MEDIUM / 0 LOW** open findings across source code, workflows, `README.md`, `README_en.md`, 12 `docs/screenshots/{zh,en}/*.png` (pure `[IHDR, IDAT, IEND]`, 0 EXIF/text metadata), `app.asar`, fused `AtlasSeal.exe`, `app-release.apk`, and the clean `v1.0.0` Git history.

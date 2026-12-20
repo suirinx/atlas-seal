@@ -5,7 +5,7 @@
 - **Product IDs**: Android `app.atlasseal.travel` · Windows `app.atlasseal.desktop`
 - **Android Release Cert SHA-256**: `563a57b353297cdcfbfd5db0844f5256f6132d6a43d7dcc9654c921d129fdb4a`
 - **Windows Signing**: `Unsigned (local/dev)`
-- **Versioned Receipt Archive**: [v1.0.0 Full Acceptance Matrix](./releases/v1.0.0/acceptance.md) · [receipt.json](./releases/v1.0.0/receipt.json) · [SHA256SUMS.txt](./releases/v1.0.0/SHA256SUMS.txt) · [RELEASE_NOTES.md](./releases/v1.0.0/RELEASE_NOTES.md)
+- **Versioned Receipt Archive**: [v1.0.0 Full Acceptance Matrix](./releases/v1.0.0/acceptance.md) · [receipt.json](./releases/v1.0.0/receipt.json) · [SHA256SUMS.txt](./releases/v1.0.0/SHA256SUMS.txt) · [RELEASE_NOTES.md](./releases/v1.0.0/RELEASE_NOTES.md) · [RELEASE_NOTES_en.md](./releases/v1.0.0/RELEASE_NOTES_en.md)
 
 ## L3 Verification Summary (All Gates PASS)
 
