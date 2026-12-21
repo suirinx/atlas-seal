@@ -129,6 +129,9 @@ test.describe('AtlasSeal Desktop Built-Bundle E2E', () => {
       const errors1: string[] = []
       try {
         const page = await app1.firstWindow()
+        // GitHub Actions windows-latest VMs use a 1024x768 virtual screen, which clamps window inner width < 1024px.
+        // Force a deterministic desktop viewport so the >=1024px sidebar rail is consistently rendered in CI.
+        await page.setViewportSize({ width: 1360, height: 860 })
         page.on('console', (m) => {
           if (m.type() === 'error') errors1.push(m.text())
         })
@@ -229,6 +232,7 @@ test.describe('AtlasSeal Desktop Built-Bundle E2E', () => {
       const errors2: string[] = []
       try {
         const page = await app2.firstWindow()
+        await page.setViewportSize({ width: 1360, height: 860 })
         page.on('console', (m) => {
           if (m.type() === 'error') errors2.push(m.text())
         })
