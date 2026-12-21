@@ -1,3 +1,5 @@
+**简体中文** · [English](https://github.com/suirinx/atlas-seal/blob/main/docs/releases/v1.0.0/RELEASE_NOTES_en.md)
+
 > **以星辰为经纬，以篆印封存每一次抵达 · Charted by stars, sealed by every arrival.**
 
 欢迎来到 **星篆 · AtlasSeal** 首个正式公开版本。这是一本完全属于你自己的零云端、零账号私人旅行手账、数字护照印章馆与加密签证夹，全面提供 **Windows (`.exe`)**、**macOS (`arm64` / `x64` `.dmg`)** 与 **Android (`.apk`)** 三端离线成品，支持中英双语一键切换与全端安全覆盖同步。
