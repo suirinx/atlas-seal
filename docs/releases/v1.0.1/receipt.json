@@ -1,0 +1,69 @@
+{
+  "schemaVersion": 2,
+  "productId": "app.atlasseal.travel",
+  "desktopAppId": "app.atlasseal.desktop",
+  "applicationId": "app.atlasseal.travel",
+  "appName": "AtlasSeal",
+  "appSlug": "atlas-seal",
+  "channel": "production",
+  "version": "1.0.1",
+  "versionCode": 10001,
+  "commit": "1e1c2799aa1dd992d9c9a1171783f1dbd390d07e",
+  "ciRunUrl": "https://github.com/suirinx/atlas-seal/actions/runs/50722009235",
+  "macosCiRunUrl": "https://github.com/suirinx/atlas-seal/actions/runs/50722009068",
+  "builtAt": "2026-12-21T03:40:57.176Z",
+  "platform": "win32-x64+macos+android",
+  "platforms": [
+    "win32-x64",
+    "macos-arm64",
+    "macos-x64",
+    "android"
+  ],
+  "fusesLocked": true,
+  "signingStatus": "unsigned-local-build",
+  "macosSigningStatus": "ad-hoc-entitlements-verified",
+  "signingKeyType": "release",
+  "certSha256": "563a57b353297cdcfbfd5db0844f5256f6132d6a43d7dcc9654c921d129fdb4a",
+  "asarBytes": 17099151,
+  "macosAsarBytes": 17097549,
+  "packagedSmoke": "passed",
+  "android16kbVerified": true,
+  "artifacts": [
+    {
+      "name": "AtlasSeal-Setup-1.0.1.exe",
+      "platform": "win32-x64",
+      "bytes": 120487091,
+      "sha256": "41d1dcd0c99eaf0f1e064149ae55f0660c2ba4db8804fdf8ae8c695be24f375f",
+      "authenticodeStatus": "NotSigned"
+    },
+    {
+      "name": "AtlasSeal-1.0.1-portable.exe",
+      "platform": "win32-x64",
+      "bytes": 110848926,
+      "sha256": "6fa43dbfccebafab90af60512c71b841c463018915212eb2eaabfcb834090c69",
+      "authenticodeStatus": "NotSigned"
+    },
+    {
+      "name": "AtlasSeal-1.0.1-arm64.dmg",
+      "platform": "macos-arm64",
+      "bytes": 108056969,
+      "sha256": "afb90b657cea0d7145e29f550b2a60ccc1be50af8abcc5f3a754af18fa8ffff1",
+      "signingStatus": "ad-hoc-entitlements-verified"
+    },
+    {
+      "name": "AtlasSeal-1.0.1-x64.dmg",
+      "platform": "macos-x64",
+      "bytes": 119944450,
+      "sha256": "ae52ef42b6ce79a3c0d51c0ef444a305c04c66c99281b2c936d277306b7c3031",
+      "signingStatus": "ad-hoc-entitlements-verified"
+    },
+    {
+      "name": "AtlasSeal-1.0.1-release.apk",
+      "platform": "android",
+      "bytes": 17006396,
+      "sha256": "380d4b4ffc899f805d7429e236323beb9578f560489b1118738e29392e00809d",
+      "signingKeyType": "release",
+      "certSha256": "563a57b353297cdcfbfd5db0844f5256f6132d6a43d7dcc9654c921d129fdb4a"
+    }
+  ]
+}

@@ -1,0 +1,5 @@
+41d1dcd0c99eaf0f1e064149ae55f0660c2ba4db8804fdf8ae8c695be24f375f  AtlasSeal-Setup-1.0.1.exe
+6fa43dbfccebafab90af60512c71b841c463018915212eb2eaabfcb834090c69  AtlasSeal-1.0.1-portable.exe
+afb90b657cea0d7145e29f550b2a60ccc1be50af8abcc5f3a754af18fa8ffff1  AtlasSeal-1.0.1-arm64.dmg
+ae52ef42b6ce79a3c0d51c0ef444a305c04c66c99281b2c936d277306b7c3031  AtlasSeal-1.0.1-x64.dmg
+380d4b4ffc899f805d7429e236323beb9578f560489b1118738e29392e00809d  AtlasSeal-1.0.1-release.apk
