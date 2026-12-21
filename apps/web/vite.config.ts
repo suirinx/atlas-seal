@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { defineConfig, type Plugin } from 'vite'
@@ -5,6 +6,11 @@ import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 
 const UI_SRC_ROOT = fileURLToPath(new URL('../../packages/ui/src', import.meta.url))
+const ROOT_PKG_VERSION: string = (
+  JSON.parse(readFileSync(fileURLToPath(new URL('../../package.json', import.meta.url)), 'utf8')) as {
+    version?: string
+  }
+).version ?? '1.0.1'
 
 /**
  * Routes bare `@atlas-seal/ui` imports directly to the eager shell & bridge exports
@@ -33,6 +39,9 @@ function leanUiEntryPlugin(): Plugin {
 
 export default defineConfig({
   base: './',
+  define: {
+    __ATLAS_APP_VERSION__: JSON.stringify(ROOT_PKG_VERSION)
+  },
   plugins: [leanUiEntryPlugin(), react(), tailwindcss()],
   build: {
     target: 'es2022',

@@ -86,15 +86,15 @@
 
 ## 快速下载与跨端同步
 
-前往 **[Releases 页面](https://github.com/suirinx/atlas-seal/releases/latest)** 下载最新多端成品（亦可直接阅读 [v1.0.0 中文发布说明](docs/releases/v1.0.0/RELEASE_NOTES_zh.md)）：
+前往 **[Releases 页面](https://github.com/suirinx/atlas-seal/releases/latest)** 下载最新多端成品（亦可直接阅读 [v1.0.1 中文发布说明](docs/releases/v1.0.1/RELEASE_NOTES_zh.md)）：
 
 | 平台 | 产物文件名 | 说明 |
 | :--- | :--- | :--- |
-| **Windows（安装版）** | `AtlasSeal-Setup-1.0.0.exe` | x64 NSIS 向导安装包，锁定全部 5/5 Electron Fuses |
-| **Windows（便携版）** | `AtlasSeal-1.0.0-portable.exe` | 免安装单文件便携版，即点即用 |
-| **macOS（Apple Silicon）** | `AtlasSeal-1.0.0-arm64.dmg` | Apple Silicon (M1–M4) 原生包，Metal GPU 加速，锁定 5/5 Electron Fuses |
-| **macOS（Intel）** | `AtlasSeal-1.0.0-x64.dmg` | Intel Mac 原生包，锁定 5/5 Electron Fuses |
-| **Android** | `AtlasSeal-1.0.0-release.apk` | Android 正式 RSA-4096 v2+v3 签名包，R8 裁剪，16 KB 页对齐 |
+| **Windows（安装版）** | `AtlasSeal-Setup-1.0.1.exe` | x64 NSIS 向导安装包，锁定全部 5/5 Electron Fuses |
+| **Windows（便携版）** | `AtlasSeal-1.0.1-portable.exe` | 免安装单文件便携版，即点即用 |
+| **macOS（Apple Silicon）** | `AtlasSeal-1.0.1-arm64.dmg` | Apple Silicon (M1–M4) 原生包，Metal GPU 加速，锁定 5/5 Electron Fuses |
+| **macOS（Intel）** | `AtlasSeal-1.0.1-x64.dmg` | Intel Mac 原生包，锁定 5/5 Electron Fuses |
+| **Android** | `AtlasSeal-1.0.1-release.apk` | Android 正式 RSA-4096 v2+v3 签名包，R8 裁剪，16 KB 页对齐 |
 | **完整性校验** | `SHA256SUMS.txt` · `receipt.json` | 全产物 SHA-256 校验清单与机器可验证构建回执 |
 
 > **macOS 首次安装放行指南**
@@ -114,7 +114,8 @@
 
 ## 隐私与安全设计
 
-- **零云端与桌面零外连**：Electron 正式包渲染进程强制 `connect-src 'none'`，内置矢量地图、200 张实景摄影与 gzip 压缩单核离线 OCR 全部 100% 本地离线运行。
+- **零云端与桌面零外连**：Electron 正式包渲染进程强制 `connect-src 'none'`，内置矢量地图、200 张实景摄影与 gzip 压缩单核离线 OCR 全部 100% 本地离线运行，绝无后台静默联网。
+- **手动检查更新与强制 SHA-256 校验**：设置页内置可选「手动检查更新」，仅在用户主动点击时由桌面主进程或 Android 原生 HTTPS 客户端访问 GitHub Releases（严格域名与跳转白名单），支持 Windows/macOS/Android 直下安装包并在落盘前完成恒定时间 SHA-256 校验，校验不通过立即自动清理临时文件。
 - **独立 PIN 加密签证金库**：采用 Wrapped-DEK 架构（PBKDF2-SHA256 210,000 次迭代 + 16 字节随机盐 + AES-256-GCM 域隔离 AAD）与 24 位一次性恢复密钥；签证敏感字段与留底 PDF/图片原件均密文落盘，支持连续输错退避与 5 分钟闲置自动上锁。
 - **全局隐私模式**：一键遮罩页面视图、输入框、弹窗、分享截图与留底文件名；开启期间自动拦截未加密的 `.sealpack` 导出。
 - **抗攻击与损坏兜底**：`.sealpack` 解压前校验 ZIP 目录与体积/条目上限并流式防御解压炸弹；局域网直传严格限制 RFC1918 内网、单次 256-bit 请求头令牌与 5 分钟空闲自动停机；本地数据库损坏时自动切换只读并原样隔离原始字节，绝不静默覆盖用户数据。

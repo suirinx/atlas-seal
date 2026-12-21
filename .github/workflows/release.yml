@@ -1,9 +1,12 @@
 name: "AtlasSeal Release"
 
+# Manual CI-only multi-platform release workflow.
+# Production releases signed with an offline local Android keystore use the verified
+# hybrid pipeline (`AtlasSeal Monorepo CI` + `AtlasSeal macOS Build & Verify` + local
+# RSA-4096 Android signing outside Git) so pushing a `v*` tag never fails on absent
+# GitHub signing secrets. Trigger manually via `workflow_dispatch` when all 4 Android
+# signing secrets are configured in repository settings.
 on:
-  push:
-    tags:
-      - 'v*'
   workflow_dispatch:
 
 permissions: {}

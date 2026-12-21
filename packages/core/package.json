@@ -1,6 +1,6 @@
 {
   "name": "@atlas-seal/core",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "type": "module",
   "sideEffects": false,
@@ -9,6 +9,8 @@
   "exports": {
     ".": "./src/index.ts",
     "./demo": "./src/demoData.ts",
-    "./intake": "./src/engines/intakeEngine.ts"
+    "./intake": "./src/engines/intakeEngine.ts",
+    "./schema": "./src/schema.ts",
+    "./updater": "./src/engines/updateEngine.ts"
   }
 }

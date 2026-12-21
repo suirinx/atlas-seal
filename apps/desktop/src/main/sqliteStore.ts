@@ -8,7 +8,7 @@ import {
   createEmptySnapshot,
   isValidAtlasSealSnapshot,
   type AtlasSealSnapshot
-} from '@atlas-seal/core'
+} from '@atlas-seal/core/schema'
 import type {
   DataStoreLoadResult,
   DataStoreSaveOptions,

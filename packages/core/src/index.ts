@@ -88,6 +88,39 @@ export {
   computeArchiveSummary,
   computeTravelStats
 } from './engines/statsEngine'
+export {
+  ALLOWED_UPDATE_API_HOSTS,
+  ALLOWED_UPDATE_DOWNLOAD_HOSTS,
+  GITHUB_LATEST_RELEASE_API_URL,
+  GITHUB_RELEASES_PAGE_URL,
+  GITHUB_REPO_NAME,
+  GITHUB_REPO_OWNER,
+  SHA256SUMS_ASSET_NAME,
+  compareSemver,
+  extractReleaseHighlights,
+  findSha256SumsAssetUrl,
+  isCanonicalInstallerAssetName,
+  isNewerVersion,
+  isTrustedGitHubApiUrl,
+  isTrustedGitHubDownloadUrl,
+  isTrustedGitHubInitialDownloadUrl,
+  isTrustedGitHubReleaseUrl,
+  isValidSha256Hex,
+  normalizeVersionTag,
+  parseGitHubReleasePayload,
+  parseSemver,
+  parseSha256Sums,
+  selectReleaseAssetsForPlatform,
+  type ParseReleaseOptions,
+  type ParsedSemver,
+  type ReleaseAssetInfo,
+  type UpdateArch,
+  type UpdateCheckResult,
+  type UpdateDownloadProgress,
+  type UpdateDownloadResult,
+  type UpdatePlatform,
+  type WindowsInstallVariant
+} from './engines/updateEngine'
 
 // Privacy & Demo Data
 export {
@@ -97,16 +130,3 @@ export {
   redactSnapshotForDisplay
 } from './privacy'
 export { createDemoTravelerSnapshot } from './demoData'
-
-// Temporary backward-compatible exports for scaffold callers until Wave 2 migration completes.
-export {
-  PRIVACY_CANARY_MINOR,
-  computeTotalMinor,
-  createDefaultSnapshot,
-  formatExportSummary,
-  formatMinorCurrency,
-  isValidWorkbenchSnapshot,
-  parseAmountToMinor,
-  type LedgerRecord,
-  type WorkbenchSnapshot
-} from './domain'

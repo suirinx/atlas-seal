@@ -34,6 +34,7 @@ public class MainActivity extends BridgeActivity {
     @Override
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(ActiveSessionLocationPlugin.class);
+        registerPlugin(AppUpdaterPlugin.class);
         registerPlugin(LanTransferPlugin.class);
         registerPlugin(SystemAppearancePlugin.class);
         super.onCreate(savedInstanceState);

@@ -35,6 +35,11 @@
 -keep class app.atlasseal.travel.LanHostGuard$* { *; }
 -keep class app.atlasseal.travel.LanHttpClient { *; }
 -keep class app.atlasseal.travel.LanHttpClient$* { *; }
+-keep class app.atlasseal.travel.AppUpdaterPlugin { *; }
+-keep class app.atlasseal.travel.UpdateHostGuard { *; }
+-keep class app.atlasseal.travel.UpdateHostGuard$* { *; }
+-keep class app.atlasseal.travel.UpdateHttpClient { *; }
+-keep class app.atlasseal.travel.UpdateHttpClient$* { *; }
 -keep class app.atlasseal.travel.SystemAppearancePlugin { *; }
 
 # Cordova compatibility bridge bundled by Capacitor

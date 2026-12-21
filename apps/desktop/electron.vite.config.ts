@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'electron-vite'
@@ -6,6 +7,11 @@ import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 
 const UI_SRC_ROOT = fileURLToPath(new URL('../../packages/ui/src', import.meta.url))
+const DESKTOP_PKG_VERSION: string = (
+  JSON.parse(readFileSync(fileURLToPath(new URL('./package.json', import.meta.url)), 'utf8')) as {
+    version?: string
+  }
+).version ?? '1.0.1'
 
 /**
  * Routes bare `@atlas-seal/ui` imports directly to the eager shell & bridge exports
@@ -62,6 +68,9 @@ export default defineConfig({
   renderer: {
     base: './',
     publicDir: resolve('../web/public'),
+    define: {
+      __ATLAS_APP_VERSION__: JSON.stringify(DESKTOP_PKG_VERSION)
+    },
     build: {
       target: 'es2022',
       minify: 'oxc',

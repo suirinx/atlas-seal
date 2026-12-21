@@ -86,15 +86,15 @@ Journeys scatter too easily — boarding passes buried in drawers, e-Visa PDFs l
 
 ## Download & Cross-Device Sync
 
-Grab the latest Windows, macOS, and Android builds from the **[Releases page](https://github.com/suirinx/atlas-seal/releases/latest)** (or read the standalone [v1.0.0 English Release Notes](docs/releases/v1.0.0/RELEASE_NOTES.md)):
+Grab the latest Windows, macOS, and Android builds from the **[Releases page](https://github.com/suirinx/atlas-seal/releases/latest)** (or read the standalone [v1.0.1 English Release Notes](docs/releases/v1.0.1/RELEASE_NOTES.md)):
 
 | Platform | Artifact | Notes |
 | :--- | :--- | :--- |
-| **Windows (Installer)** | `AtlasSeal-Setup-1.0.0.exe` | x64 NSIS setup wizard, all 5/5 Electron Fuses locked |
-| **Windows (Portable)** | `AtlasSeal-1.0.0-portable.exe` | Single-file portable executable, zero install required |
-| **macOS (Apple Silicon)** | `AtlasSeal-1.0.0-arm64.dmg` | Apple Silicon (M1–M4) native build, Metal GPU acceleration, 5/5 Electron Fuses locked |
-| **macOS (Intel)** | `AtlasSeal-1.0.0-x64.dmg` | Intel Mac native build, 5/5 Electron Fuses locked |
-| **Android** | `AtlasSeal-1.0.0-release.apk` | Signed RSA-4096 v2+v3 release APK, R8-shrunk, 16 KB page aligned |
+| **Windows (Installer)** | `AtlasSeal-Setup-1.0.1.exe` | x64 NSIS setup wizard, all 5/5 Electron Fuses locked |
+| **Windows (Portable)** | `AtlasSeal-1.0.1-portable.exe` | Single-file portable executable, zero install required |
+| **macOS (Apple Silicon)** | `AtlasSeal-1.0.1-arm64.dmg` | Apple Silicon (M1–M4) native build, Metal GPU acceleration, 5/5 Electron Fuses locked |
+| **macOS (Intel)** | `AtlasSeal-1.0.1-x64.dmg` | Intel Mac native build, 5/5 Electron Fuses locked |
+| **Android** | `AtlasSeal-1.0.1-release.apk` | Signed RSA-4096 v2+v3 release APK, R8-shrunk, 16 KB page aligned |
 | **Verification** | `SHA256SUMS.txt` · `receipt.json` | SHA-256 checksums and machine-verifiable release receipt |
 
 > **macOS First-Launch Guide**
@@ -114,7 +114,8 @@ Grab the latest Windows, macOS, and Android builds from the **[Releases page](ht
 
 ## Privacy & Security
 
-- **Zero Cloud & Hardened Offline Desktop**: The packaged Electron renderer enforces `connect-src 'none'`; offline vector maps, all 200 scenic photos, and the gzipped single-core offline OCR engine run 100% locally with zero network egress.
+- **Zero Cloud & Hardened Offline Desktop**: The packaged Electron renderer enforces `connect-src 'none'`; offline vector maps, all 200 scenic photos, and the gzipped single-core offline OCR engine run 100% locally with zero background network traffic.
+- **Manual, SHA-256-Verified In-App Updates**: Optional user-initiated **Check for Updates** in Settings queries GitHub Releases only when clicked (via the Electron main process on Desktop or strict HTTPS-only native client on Android), enforces host & redirect allowlists, and verifies constant-time SHA-256 against `SHA256SUMS.txt` before saving or handing off any downloaded `.exe`, `.dmg`, or `.apk` installer.
 - **Independent PIN-Encrypted Visa Vault**: Built on a Wrapped-DEK design (PBKDF2-SHA256 210,000 iterations + 16-byte random salt + AES-256-GCM with domain-separated AAD) plus a one-time 24-character Recovery Key. Sensitive visa fields and uploaded PDF/Image source files are encrypted at rest with failed-attempt backoff and 5-minute idle auto-lock.
 - **Global Privacy Mode**: One-click redaction across views, form inputs, modals, exported PNG cards, and attachment filenames; automatically blocks unencrypted `.sealpack` export while active.
 - **Anti-Tamper & Corrupted Storage Recovery**: `.sealpack` archives enforce directory validation, entry/byte limits, and streaming ZIP-bomb protection before extraction; LAN transfer is restricted to RFC1918 subnets, single-use 256-bit header tokens, and 5-minute idle auto-shutdown; malformed local databases fail closed into read-only recovery while quarantining raw bytes untouched.

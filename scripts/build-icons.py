@@ -3,20 +3,20 @@
 AtlasSeal multi-platform icon generator.
 
 Generates:
-  1. Desktop icons (apps/desktop/resources/icon.png [512x512 RGBA], icon.ico, and
+  1. Desktop icons (apps/desktop/resources/icon.png [256x256 RGBA], icon.ico, and
      Apple HIG macOS icon.icns) from assets-src/app-icon-master.jpg:
        - icon.ico: all 9 RGBA PNG ICO frames [16, 20, 24, 32, 40, 48, 64, 128, 256]
-       - icon.icns: standard multi-res PNG chunks [ic11, ic12, ic07, ic13, ic08, ic14, ic09, ic10]
+       - icon.icns: deduplicated multi-res PNG chunks [icp4, icp5, ic11, ic12, ic07, ic08, ic09, ic10]
          with Apple HIG ~84% squircle framing, subtle champagne-gold rim, and soft drop shadow
   2. Android adaptive & legacy mipmap icon assets under
-     apps/mobile/resources/android-icons/, including:
-       - mipmap-{mdpi,hdpi,xhdpi,xxhdpi,xxxhdpi}/ic_launcher.png & ic_launcher_round.png
-       - drawable-nodpi/ic_launcher_foreground.png (432x432 soft-feathered safe-zone artwork)
+     apps/mobile/resources/android-icons/ (synced to android/app/src/main/res/):
+       - mipmap-{mdpi,hdpi,xhdpi,xxhdpi,xxxhdpi}/ic_launcher.webp & ic_launcher_round.webp (lossless WebP)
+       - drawable-nodpi/ic_launcher_foreground_art.webp (432x432 lossless WebP soft-feathered safe-zone artwork)
        - values/ic_launcher_background.xml (#07101E)
        - drawable/ic_launcher_background.xml (108dp vector)
        - drawable/ic_launcher_foreground.xml (108dp vector within [21, 87] safe zone)
        - drawable/ic_launcher_monochrome.xml (108dp #FFFFFF vector within [21, 87] safe zone)
-       - mipmap-anydpi-v26/ic_launcher.xml & ic_launcher_round.xml
+       - mipmap-anydpi-v26/ic_launcher.xml & ic_launcher_round.xml (referencing @drawable/ic_launcher_foreground_art)
 
 Usage:
   uv run --with pillow python scripts/build-icons.py
@@ -31,20 +31,29 @@ import struct
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageEnhance, ImageFilter
 
+try:
+    import oxipng  # type: ignore[import-not-found]
+except Exception:
+    oxipng = None
+
 REPO_ROOT = Path(__file__).resolve().parent.parent
 MASTER_SRC = REPO_ROOT / "assets-src" / "app-icon-master.jpg"
 DESKTOP_RES = REPO_ROOT / "apps" / "desktop" / "resources"
 ANDROID_RES = REPO_ROOT / "apps" / "mobile" / "resources" / "android-icons"
+ANDROID_LIVE_RES = REPO_ROOT / "apps" / "mobile" / "android" / "app" / "src" / "main" / "res"
 
 ICO_SIZES = [16, 20, 24, 32, 40, 48, 64, 128, 256]
+# Deduplicated Apple HIG ICNS chunks: includes crisp 16px/32px non-Retina Finder slots (icp4/icp5)
+# while macOS IconServices natively serves ic08 (256px) and ic09 (512px) for both 1x and 2x slots,
+# avoiding ~465 KiB of byte-identical duplicate PNG chunks (ic13/ic14).
 ICNS_ENTRIES = [
+    (b"icp4", 16),    # 16x16
+    (b"icp5", 32),    # 32x32
     (b"ic11", 32),    # 16x16@2x
     (b"ic12", 64),    # 32x32@2x
     (b"ic07", 128),   # 128x128
-    (b"ic13", 256),   # 128x128@2x
-    (b"ic08", 256),   # 256x256
-    (b"ic14", 512),   # 256x256@2x
-    (b"ic09", 512),   # 512x512
+    (b"ic08", 256),   # 256x256 (also serves 128x128@2x)
+    (b"ic09", 512),   # 512x512 (also serves 256x256@2x)
     (b"ic10", 1024),  # 512x512@2x
 ]
 MIPMAPS = [
@@ -142,7 +151,7 @@ def render_framed_icon(master: Image.Image, size: int, circular: bool = False) -
 
 
 def encode_rgba_png(img: Image.Image) -> bytes:
-    """Force 8-bit RGBA PNG (IHDR colorType=6, bitDepth=8) with high compression."""
+    """Force 8-bit RGBA PNG (IHDR colorType=6, bitDepth=8) with lossless high compression."""
     rgba = img.convert("RGBA").copy()
     # Zero RGB of fully transparent pixels (alpha == 0) for cleaner lossless PNG deflate compression.
     pixels = rgba.load()
@@ -154,9 +163,45 @@ def encode_rgba_png(img: Image.Image) -> bytes:
     buf = io.BytesIO()
     rgba.save(buf, format="PNG", optimize=True, compress_level=9)
     raw = buf.getvalue()
+    if oxipng is not None:
+        try:
+            candidate = oxipng.optimize_from_memory(
+                raw,
+                level=4,
+                strip=oxipng.StripChunks.safe(),
+                bit_depth_reduction=False,
+                color_type_reduction=False,
+                palette_reduction=False,
+                optimize_alpha=True,
+            )
+            if (
+                len(candidate) < len(raw)
+                and candidate[:8] == b"\x89PNG\r\n\x1a\n"
+                and candidate[24] == 8
+                and candidate[25] == 6
+            ):
+                raw = candidate
+        except Exception:
+            pass
     # Sanity check IHDR colorType==6, bitDepth==8
     assert raw[:8] == b"\x89PNG\r\n\x1a\n", "Invalid PNG header"
     assert raw[24] == 8 and raw[25] == 6, f"Expected 8-bit RGBA PNG, got bitDepth={raw[24]} colorType={raw[25]}"
+    return raw
+
+
+def encode_lossless_rgba_webp(img: Image.Image) -> bytes:
+    """Encode bit-exact lossless RGBA WebP (supported natively on Android API 18+)."""
+    rgba = img.convert("RGBA").copy()
+    pixels = rgba.load()
+    w, h = rgba.size
+    for y in range(h):
+        for x in range(w):
+            if pixels[x, y][3] == 0:
+                pixels[x, y] = (0, 0, 0, 0)
+    buf = io.BytesIO()
+    rgba.save(buf, format="WEBP", lossless=True, quality=100, method=6)
+    raw = buf.getvalue()
+    assert raw[:4] == b"RIFF" and raw[8:12] == b"WEBP", "Invalid WebP header"
     return raw
 
 
@@ -297,9 +342,11 @@ def write_icns(entries: list[tuple[bytes, bytes]], out_path: Path) -> None:
 
 def build_desktop_icons(master: Image.Image) -> None:
     DESKTOP_RES.mkdir(parents=True, exist_ok=True)
-    icon_512 = render_framed_icon(master, 512, circular=False)
-    png_512 = encode_rgba_png(icon_512)
-    (DESKTOP_RES / "icon.png").write_bytes(png_512)
+    # 256x256 8-bit RGBA PNG for Windows BrowserWindow titlebar/Alt-Tab icon (saves ~410 KiB in app.asar;
+    # Windows exe icon comes from multi-size icon.ico and macOS Dock icon comes from 1024px icon.icns).
+    icon_256 = render_framed_icon(master, 256, circular=False)
+    png_256 = encode_rgba_png(icon_256)
+    (DESKTOP_RES / "icon.png").write_bytes(png_256)
 
     ico_frames: list[tuple[int, bytes]] = []
     for sz in ICO_SIZES:
@@ -317,15 +364,15 @@ def build_desktop_icons(master: Image.Image) -> None:
     write_icns(icns_entries, icns_path)
 
     print(
-        f"[build-icons] Desktop icon.png (512x512, {len(png_512):,} B) + "
+        f"[build-icons] Desktop icon.png (256x256, {len(png_256):,} B) + "
         f"icon.ico ({(DESKTOP_RES / 'icon.ico').stat().st_size:,} B, {len(ICO_SIZES)} sizes) + "
         f"icon.icns ({icns_path.stat().st_size:,} B, {len(ICNS_ENTRIES)} chunks)"
     )
 
 
-def build_android_foreground_png(master: Image.Image, out_path: Path) -> None:
+def build_android_foreground_webp(master: Image.Image, out_path: Path) -> None:
     """
-    Create 432x432 Android adaptive icon foreground PNG:
+    Create 432x432 Android adaptive icon foreground lossless WebP:
       - Frames the Milky Way + solitary lantern traveler cleanly inside the central 66% safe zone.
       - Applies a soft radial edge feather so the artwork blends seamlessly into #07101E
         under circular, squircle, rounded-square, and teardrop launcher masks.
@@ -366,7 +413,7 @@ def build_android_foreground_png(master: Image.Image, out_path: Path) -> None:
     canvas.alpha_composite(art, (offset_x, offset_y))
 
     out_path.parent.mkdir(parents=True, exist_ok=True)
-    out_path.write_bytes(encode_rgba_png(canvas))
+    out_path.write_bytes(encode_lossless_rgba_webp(canvas))
 
 
 def write_android_xml_resources() -> None:
@@ -405,8 +452,8 @@ def write_android_xml_resources() -> None:
         encoding="utf-8",
     )
 
-    # 3. drawable/ic_launcher_foreground.xml (108dp vector fallback strictly inside [21, 87] safe zone;
-    #    on Android devices, drawable-nodpi/ic_launcher_foreground.png takes density precedence!)
+    # 3. drawable/ic_launcher_foreground.xml (108dp vector icon resource strictly inside [21, 87] safe zone;
+    #    adaptive icons reference drawable-nodpi/ic_launcher_foreground_art.webp directly for uniform rendering!)
     (drawable_dir / "ic_launcher_foreground.xml").write_text(
         '<?xml version="1.0" encoding="utf-8"?>\n'
         '<vector xmlns:android="http://schemas.android.com/apk/res/android"\n'
@@ -497,13 +544,15 @@ def write_android_xml_resources() -> None:
     )
 
     # 5. mipmap-anydpi-v26/ic_launcher.xml & ic_launcher_round.xml
+    #    Reference distinct drawable-nodpi/ic_launcher_foreground_art.webp so every Android density
+    #    (mdpi through xxxhdpi) renders identical crisp artwork with zero IconXmlAndPng resource collision.
     anydpi_dir = ANDROID_RES / "mipmap-anydpi-v26"
     anydpi_dir.mkdir(parents=True, exist_ok=True)
     adaptive_xml = (
         '<?xml version="1.0" encoding="utf-8"?>\n'
         '<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\n'
         '    <background android:drawable="@drawable/ic_launcher_background" />\n'
-        '    <foreground android:drawable="@drawable/ic_launcher_foreground" />\n'
+        '    <foreground android:drawable="@drawable/ic_launcher_foreground_art" />\n'
         '    <monochrome android:drawable="@drawable/ic_launcher_monochrome" />\n'
         "</adaptive-icon>\n"
     )
@@ -512,18 +561,52 @@ def write_android_xml_resources() -> None:
 
 
 def build_android_icons(master: Image.Image) -> None:
+    targets = [ANDROID_RES]
+    if ANDROID_LIVE_RES.exists():
+        targets.append(ANDROID_LIVE_RES)
+
     ANDROID_RES.mkdir(parents=True, exist_ok=True)
     for folder, size in MIPMAPS:
-        d = ANDROID_RES / folder
-        d.mkdir(parents=True, exist_ok=True)
-        sq = render_framed_icon(master, size, circular=False)
-        rd = render_framed_icon(master, size, circular=True)
-        (d / "ic_launcher.png").write_bytes(encode_rgba_png(sq))
-        (d / "ic_launcher_round.png").write_bytes(encode_rgba_png(rd))
+        sq_bytes = encode_lossless_rgba_webp(render_framed_icon(master, size, circular=False))
+        rd_bytes = encode_lossless_rgba_webp(render_framed_icon(master, size, circular=True))
+        for root in targets:
+            d = root / folder
+            d.mkdir(parents=True, exist_ok=True)
+            for stale_png in ("ic_launcher.png", "ic_launcher_round.png"):
+                p = d / stale_png
+                if p.exists():
+                    p.unlink()
+            (d / "ic_launcher.webp").write_bytes(sq_bytes)
+            (d / "ic_launcher_round.webp").write_bytes(rd_bytes)
 
-    build_android_foreground_png(master, ANDROID_RES / "drawable-nodpi" / "ic_launcher_foreground.png")
+    fg_path = ANDROID_RES / "drawable-nodpi" / "ic_launcher_foreground_art.webp"
+    build_android_foreground_webp(master, fg_path)
+    fg_bytes = fg_path.read_bytes()
+    for root in targets:
+        nodpi = root / "drawable-nodpi"
+        nodpi.mkdir(parents=True, exist_ok=True)
+        for stale_fg in ("ic_launcher_foreground.png", "ic_launcher_foreground.webp"):
+            p = nodpi / stale_fg
+            if p.exists():
+                p.unlink()
+        (nodpi / "ic_launcher_foreground_art.webp").write_bytes(fg_bytes)
+
     write_android_xml_resources()
-    print(f"[build-icons] Android icon assets generated in {ANDROID_RES.relative_to(REPO_ROOT)}")
+    if ANDROID_LIVE_RES.exists():
+        for rel in (
+            "values/ic_launcher_background.xml",
+            "drawable/ic_launcher_background.xml",
+            "drawable/ic_launcher_foreground.xml",
+            "drawable/ic_launcher_monochrome.xml",
+            "mipmap-anydpi-v26/ic_launcher.xml",
+            "mipmap-anydpi-v26/ic_launcher_round.xml",
+        ):
+            src = ANDROID_RES / rel
+            dst = ANDROID_LIVE_RES / rel
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            dst.write_bytes(src.read_bytes())
+
+    print(f"[build-icons] Android lossless WebP & XML icon assets synced to {len(targets)} target(s)")
 
 
 def main() -> None:

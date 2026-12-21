@@ -31,6 +31,7 @@ import {
   type StampCeremonyStyle
 } from '@atlas-seal/core'
 import { useAtlas } from '../../context/AtlasContext'
+import { UpdateCheckerCard } from './UpdateCheckerCard'
 
 const TrackManagerModal = lazy(() =>
   import('../globe/TrackManagerModal').then((m) => ({ default: m.TrackManagerModal }))
@@ -729,13 +730,16 @@ export function SettingsView() {
         ) : null}
       </section>
 
+      {/* Manual Software Updates (Zero background network calls, mandatory SHA-256 verification) */}
+      <UpdateCheckerCard />
+
       {/* About */}
       <section className="as-card as-card-pad as-stack" style={{ gap: 6 }}>
         <h2 className="as-section-title">{t(locale, 'settings.about')}</h2>
         <p className="as-muted" style={{ margin: 0, fontSize: '0.88rem' }}>
           {locale === 'zh-CN'
-            ? '星篆 · AtlasSeal — 以星辰为经纬，以篆印封存每一次抵达。100% 本地离线存储，零云端账号依赖，支持 Windows 与 Android 双端覆盖同步。'
-            : 'AtlasSeal — Charted by stars, sealed by every arrival. 100% local-first offline travel archive with zero cloud account dependency and cross-device encrypted transfer.'}
+            ? '星篆 · AtlasSeal — 以星辰为经纬，以篆印封存每一次抵达。100% 本地离线存储，零云端账号依赖，支持 Windows、macOS 与 Android 跨端加密同步。'
+            : 'AtlasSeal — Charted by stars, sealed by every arrival. 100% local-first offline travel archive with zero cloud account dependency and cross-device encrypted sync across Windows, macOS & Android.'}
         </p>
       </section>
 

@@ -8,12 +8,19 @@ import {
   dialog,
   ipcMain,
   Menu,
+  shell,
   type FileFilter,
   type IpcMainInvokeEvent,
   type MenuItemConstructorOptions
 } from 'electron'
 import { z } from 'zod'
-import { isValidAtlasSealSnapshot } from '@atlas-seal/core'
+import { isValidAtlasSealSnapshot } from '@atlas-seal/core/schema'
+import {
+  isCanonicalInstallerAssetName,
+  isTrustedGitHubInitialDownloadUrl,
+  isTrustedGitHubReleaseUrl,
+  isValidSha256Hex
+} from '@atlas-seal/core/updater'
 import {
   LAN_SYNC_MAX_PACKAGE_BYTES,
   LanSyncServer,
@@ -22,6 +29,12 @@ import {
 } from './lanSyncServer'
 import { MAX_OCR_IMAGE_BYTES, clearCachedOcrAssets, recognizeMrzInWorker } from './offlineMrzOcr'
 import { MAX_MEDIA_BYTES, SqliteAtlasStore, runStep0DatabaseProbe } from './sqliteStore'
+import {
+  assertTrustedUpdateUrl,
+  cancelActiveDesktopUpdateDownload,
+  checkForDesktopUpdates,
+  downloadAndVerifyFile
+} from './updateChecker'
 
 const APP_WINDOW_TITLE = '星篆 · AtlasSeal'
 const APP_PRODUCT_NAME = 'AtlasSeal'
@@ -67,6 +80,7 @@ if (
 let mainWindow: BrowserWindow | null = null
 let store: SqliteAtlasStore | null = null
 let lanServer: LanSyncServer | null = null
+let updaterDownloadPending = false
 
 const REGISTERED_IPC_CHANNELS = [
   'atlas:load',
@@ -88,6 +102,10 @@ const REGISTERED_IPC_CHANNELS = [
   'atlas:lanSync:pullFromUri',
   'atlas:lanSync:pushToUri',
   'atlas:ocr:recognizeMrz',
+  'atlas:updater:check',
+  'atlas:updater:download',
+  'atlas:updater:cancel',
+  'atlas:updater:openRelease',
   'atlas:system:info'
 ] as const
 
@@ -220,6 +238,20 @@ const LanPushSchema = z.object({
 
 const OcrRecognizeMrzSchema = z.object({
   bytes: Uint8ArraySchema.refine((b) => b.byteLength > 0 && b.byteLength <= MAX_OCR_IMAGE_BYTES, 'OCR_IMAGE_SIZE_INVALID')
+})
+
+const UpdaterDownloadSchema = z.object({
+  assetName: z.string().min(1).max(128).refine(isCanonicalInstallerAssetName, 'INVALID_ASSET_NAME'),
+  downloadUrl: z
+    .string()
+    .min(1)
+    .max(2048)
+    .refine(isTrustedGitHubInitialDownloadUrl, 'UNTRUSTED_DOWNLOAD_URL'),
+  expectedSha256: z.string().refine(isValidSha256Hex, 'INVALID_SHA256')
+})
+
+const UpdaterOpenReleaseSchema = z.object({
+  url: z.string().min(1).max(2048).refine(isTrustedGitHubReleaseUrl, 'UNTRUSTED_RELEASE_URL')
 })
 
 function buildFiltersForFilename(filename: string, mimeType?: string): FileFilter[] {
@@ -366,6 +398,9 @@ function ensureCoreServices(): void {
   if (!store) {
     store = new SqliteAtlasStore(userDataDir)
   }
+}
+
+function getLanServer(): LanSyncServer {
   if (!lanServer) {
     lanServer = new LanSyncServer({
       onIncomingPush: (bytes) => {
@@ -380,6 +415,7 @@ function ensureCoreServices(): void {
       }
     })
   }
+  return lanServer
 }
 
 function executeStep0ProbeAndExit(): void {
@@ -654,16 +690,18 @@ function bootWindow(): void {
     }
   })
 
-  // LAN Same-Wi-Fi direct transfer
+  // LAN Same-Wi-Fi direct transfer (lazy server initialization on explicit start)
   ipcMain.handle('atlas:lanSync:start', async (event, rawPayload: unknown) => {
     assertTrustedSender(event, rendererRoot, devOrigin)
     const parsed = LanStartSchema.safeParse(rawPayload)
     if (!parsed.success) throw new Error('INVALID_IPC_PAYLOAD')
-    return lanServer!.start(parsed.data)
+    return getLanServer().start(parsed.data)
   })
   ipcMain.handle('atlas:lanSync:stop', async (event) => {
     assertTrustedSender(event, rendererRoot, devOrigin)
-    await lanServer!.stop('explicit')
+    if (lanServer) {
+      await lanServer.stop('explicit')
+    }
   })
   ipcMain.handle('atlas:lanSync:pullFromUri', async (event, rawPayload: unknown) => {
     assertTrustedSender(event, rendererRoot, devOrigin)
@@ -691,11 +729,96 @@ function bootWindow(): void {
     return recognizeMrzInWorker(parsed.data.bytes, ocrDir)
   })
 
+  // Manual GitHub Release update checker & SHA-256-verified installer download (keeps renderer `connect-src 'none'`)
+  ipcMain.handle('atlas:updater:check', async (event) => {
+    assertTrustedSender(event, rendererRoot, devOrigin)
+    const platform = process.platform === 'darwin' ? ('macos' as const) : ('windows' as const)
+    const arch = process.arch === 'arm64' ? ('arm64' as const) : ('x64' as const)
+    const windowsVariant =
+      platform === 'windows' && Boolean(process.env.PORTABLE_EXECUTABLE_FILE)
+        ? ('portable' as const)
+        : ('setup' as const)
+    return checkForDesktopUpdates({
+      currentVersion: app.getVersion(),
+      platform,
+      arch,
+      windowsVariant
+    })
+  })
+
+  ipcMain.handle('atlas:updater:download', async (event, rawPayload: unknown) => {
+    assertTrustedSender(event, rendererRoot, devOrigin)
+    const parsed = UpdaterDownloadSchema.safeParse(rawPayload)
+    if (!parsed.success) throw new Error('INVALID_IPC_PAYLOAD')
+    if (updaterDownloadPending) {
+      throw new Error('UPDATE_DOWNLOAD_IN_PROGRESS')
+    }
+    updaterDownloadPending = true
+    try {
+      const safeName = sanitizeDialogFilename(parsed.data.assetName)
+      const parentWindow = BrowserWindow.fromWebContents(event.sender) ?? mainWindow
+      const dialogOpts = {
+        defaultPath: path.join(app.getPath('downloads'), safeName),
+        filters: buildFiltersForFilename(safeName)
+      }
+      const saveChoice = parentWindow
+        ? await dialog.showSaveDialog(parentWindow, dialogOpts)
+        : await dialog.showSaveDialog(dialogOpts)
+      if (saveChoice.canceled || !saveChoice.filePath) {
+        return {
+          canceled: true,
+          assetName: parsed.data.assetName,
+          bytes: 0,
+          sha256: '',
+          verified: false
+        }
+      }
+
+      const result = await downloadAndVerifyFile({
+        assetName: parsed.data.assetName,
+        downloadUrl: parsed.data.downloadUrl,
+        expectedSha256: parsed.data.expectedSha256,
+        destPath: saveChoice.filePath,
+        userAgent: `AtlasSeal/${app.getVersion()} (${process.platform}; ${process.arch})`,
+        onProgress: (progress) => {
+          if (!event.sender.isDestroyed()) {
+            event.sender.send('atlas:updater:progress', progress)
+          }
+        }
+      })
+      if (result.verified && result.savedPath) {
+        shell.showItemInFolder(result.savedPath)
+      }
+      return result
+    } finally {
+      updaterDownloadPending = false
+    }
+  })
+
+  ipcMain.handle('atlas:updater:cancel', (event) => {
+    assertTrustedSender(event, rendererRoot, devOrigin)
+    return cancelActiveDesktopUpdateDownload()
+  })
+
+  ipcMain.handle('atlas:updater:openRelease', async (event, rawPayload: unknown) => {
+    assertTrustedSender(event, rendererRoot, devOrigin)
+    const parsed = UpdaterOpenReleaseSchema.safeParse(rawPayload)
+    if (!parsed.success) throw new Error('INVALID_IPC_PAYLOAD')
+    const safeUrl = assertTrustedUpdateUrl(parsed.data.url, 'release')
+    await shell.openExternal(safeUrl)
+  })
+
   // System metadata
   ipcMain.handle('atlas:system:info', (event) => {
     assertTrustedSender(event, rendererRoot, devOrigin)
+    const platform = process.platform === 'darwin' ? ('macos' as const) : ('windows' as const)
     return {
-      platform: process.platform === 'darwin' ? ('macos' as const) : ('windows' as const),
+      platform,
+      arch: process.arch === 'arm64' ? ('arm64' as const) : ('x64' as const),
+      windowsVariant:
+        platform === 'windows' && Boolean(process.env.PORTABLE_EXECUTABLE_FILE)
+          ? ('portable' as const)
+          : ('setup' as const),
       deviceName: os.hostname() || APP_PRODUCT_NAME,
       appVersion: app.getVersion()
     }
@@ -703,6 +826,7 @@ function bootWindow(): void {
 
   mainWindow.once('ready-to-show', () => mainWindow?.show())
   mainWindow.on('closed', () => {
+    cancelActiveDesktopUpdateDownload()
     void lanServer?.stop('window_closed')
     mainWindow = null
   })
@@ -729,6 +853,7 @@ app.whenReady().then(() => {
 })
 
 app.on('before-quit', () => {
+  cancelActiveDesktopUpdateDownload()
   clearIpcHandlers()
   clearCachedOcrAssets()
   void lanServer?.stop('window_closed')

@@ -6,6 +6,8 @@ import {
   type UserProfile
 } from './types'
 
+export { ATLAS_SEAL_APP_ID, CURRENT_SNAPSHOT_SCHEMA_VERSION, type AtlasSealSnapshot }
+
 export const PRIVACY_CANARY_DIGITS = '8362517'
 export const PRIVACY_MASK_TEXT = '•••••••'
 

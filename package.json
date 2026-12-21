@@ -1,6 +1,6 @@
 {
   "name": "atlas-seal-workspace",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "星篆 · AtlasSeal — Local-first bilingual cross-platform travel archive (Windows EXE + Android APK + Web)",
   "workspaces": [

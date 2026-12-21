@@ -14,6 +14,8 @@ import path from 'node:path'
 const REQUIRED_ICO_SIZES = [16, 24, 32, 48, 64, 128, 256]
 const REQUIRED_ICNS_CHUNKS = ['ic07', 'ic08', 'ic09', 'ic10']
 const ICNS_PNG_CHUNK_SIZES = {
+  icp4: 16,
+  icp5: 32,
   ic11: 32,
   ic12: 64,
   ic07: 128,

@@ -227,6 +227,17 @@ export const I18N_MESSAGES = {
     'settings.privacyZoneHint': '平行足迹导出时将强制剔除隐私区 2 公里半径内全部轨迹与到访点。',
     'settings.storageHealth': '本地存储健康与恢复',
     'settings.corruptedBanner': '检测到本地存储文件损坏，已进入只读恢复模式并保留原始文件，未覆盖您的任何数据。',
+    'settings.updatesTitle': '软件版本与手动更新',
+    'settings.updatesCheck': '检查更新',
+    'settings.updatesChecking': '正在查询最新版本...',
+    'settings.updatesUpToDate': '当前已是最新版本',
+    'settings.updatesAvailable': '发现新版本 {version}',
+    'settings.updatesPrivacyHint': '默认完全离线，绝不后台静默联网；仅在您手动点击“检查更新”时查询 GitHub Releases，并强制校验 SHA-256。',
+    'settings.updatesDownload': '直接下载并校验 SHA-256',
+    'settings.updatesDownloading': '正在下载并校验 ({percent}%)...',
+    'settings.updatesOpenRelease': '前往 GitHub 发布页',
+    'settings.updatesVerified': 'SHA-256 校验通过，安装包完整可信',
+    'settings.updatesInstallApk': '安装已校验 APK',
     'settings.about': '关于星篆 · AtlasSeal'
   },
   'en-US': {
@@ -455,6 +466,17 @@ export const I18N_MESSAGES = {
     'settings.privacyZoneHint': 'Parallel Footprints strictly excludes all points within 2 km of these zones.',
     'settings.storageHealth': 'Storage Health & Recovery',
     'settings.corruptedBanner': 'Corrupted storage detected. Read-only recovery mode is active and your original file has been preserved untouched.',
+    'settings.updatesTitle': 'Software Version & Manual Updates',
+    'settings.updatesCheck': 'Check for Updates',
+    'settings.updatesChecking': 'Checking GitHub Releases...',
+    'settings.updatesUpToDate': 'You are up to date',
+    'settings.updatesAvailable': 'Update Available: {version}',
+    'settings.updatesPrivacyHint': 'Offline by default with zero background network calls. Contacts GitHub Releases only when you click Check for Updates, with mandatory SHA-256 verification.',
+    'settings.updatesDownload': 'Download & Verify SHA-256',
+    'settings.updatesDownloading': 'Downloading & verifying ({percent}%)...',
+    'settings.updatesOpenRelease': 'Open GitHub Release',
+    'settings.updatesVerified': 'SHA-256 verified — installer integrity confirmed',
+    'settings.updatesInstallApk': 'Install Verified APK',
     'settings.about': 'About AtlasSeal'
   }
 } as const

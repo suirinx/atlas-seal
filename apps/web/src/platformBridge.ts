@@ -12,8 +12,17 @@ import {
   type HapticStyle,
   type PlatformBridge,
   type PlatformGpsRecorder,
-  type PlatformLanSync
+  type PlatformLanSync,
+  type PlatformUpdater
 } from '@atlas-seal/ui'
+import type { UpdateDownloadProgress } from '@atlas-seal/core'
+
+declare const __ATLAS_APP_VERSION__: string | undefined
+
+const COMPILED_APP_VERSION =
+  typeof __ATLAS_APP_VERSION__ === 'string' && __ATLAS_APP_VERSION__.length > 0
+    ? __ATLAS_APP_VERSION__
+    : '1.0.1'
 
 interface ActiveSessionLocationPlugin {
   startSession(options?: { sessionId?: string }): Promise<{ phase: string; sessionId: string; pointCount: number }>
@@ -51,7 +60,33 @@ interface SystemAppearancePlugin {
   setStyle(options: { theme: 'nocturne' | 'parchment' }): Promise<void>
 }
 
+interface AppUpdaterPlugin {
+  getAppVersion(): Promise<{ versionName: string; versionCode: number }>
+  checkLatestRelease(): Promise<{ versionName: string; releaseJson: string; sha256SumsText: string }>
+  downloadVerifiedApk(options: {
+    assetName: string
+    downloadUrl: string
+    expectedSha256: string
+  }): Promise<{
+    assetName: string
+    bytes: number
+    sha256: string
+    verified: boolean
+    canInstallDirectly?: boolean
+  }>
+  cancelDownload(): Promise<{ canceled: boolean }>
+  installDownloadedApk(options: {
+    assetName: string
+  }): Promise<{ status: 'launched' | 'needs_permission' | 'shared' }>
+  openReleasePage(options: { url: string }): Promise<void>
+  addListener(
+    eventName: 'updateProgress',
+    listenerFunc: (progress: UpdateDownloadProgress) => void
+  ): Promise<PluginListenerHandle>
+}
+
 const ActiveSessionLocation = registerPlugin<ActiveSessionLocationPlugin>('ActiveSessionLocation')
+const AppUpdater = registerPlugin<AppUpdaterPlugin>('AppUpdater')
 const LanTransfer = registerPlugin<LanTransferPlugin>('LanTransfer')
 const SystemAppearance = registerPlugin<SystemAppearancePlugin>('SystemAppearance')
 
@@ -331,12 +366,65 @@ function scheduleCacheExportCleanup(
   }, CACHE_EXPORT_CLEANUP_DELAY_MS)
 }
 
+function createNativeAndroidUpdater(fallback?: PlatformUpdater): PlatformUpdater | undefined {
+  if (!Capacitor.isNativePlatform() || !Capacitor.isPluginAvailable('AppUpdater')) {
+    return fallback
+  }
+
+  return {
+    canDirectDownload: true,
+    canDirectInstall: true,
+    async checkForUpdates() {
+      const [{ parseGitHubReleasePayload }, raw] = await Promise.all([
+        import('@atlas-seal/core/updater'),
+        AppUpdater.checkLatestRelease()
+      ])
+      const parsedJson: unknown = JSON.parse(raw.releaseJson)
+      return parseGitHubReleasePayload(parsedJson, raw.sha256SumsText || null, {
+        currentVersion: raw.versionName || COMPILED_APP_VERSION,
+        platform: 'android',
+        arch: 'arm64'
+      })
+    },
+    async downloadVerifiedAsset(asset, onProgress) {
+      if (!asset.sha256) {
+        throw new Error('UPDATE_SHA256_REQUIRED')
+      }
+      let listener: PluginListenerHandle | null = null
+      if (onProgress) {
+        listener = await AppUpdater.addListener('updateProgress', onProgress)
+      }
+      try {
+        return await AppUpdater.downloadVerifiedApk({
+          assetName: asset.name,
+          downloadUrl: asset.downloadUrl,
+          expectedSha256: asset.sha256
+        })
+      } finally {
+        if (listener) {
+          await listener.remove().catch(() => undefined)
+        }
+      }
+    },
+    async cancelDownload() {
+      await AppUpdater.cancelDownload()
+    },
+    async installDownloadedAsset(assetName: string) {
+      return AppUpdater.installDownloadedApk({ assetName })
+    },
+    async openReleasePage(url: string) {
+      await AppUpdater.openReleasePage({ url })
+    }
+  }
+}
+
 export function createCapacitorAwarePlatformBridge(): PlatformBridge {
   const isNative = Capacitor.isNativePlatform()
   const capPlatform = Capacitor.getPlatform()
   const platform = isNative && capPlatform === 'android' ? 'android' : 'web'
   const base = createWebPlatformBridge({
     platform,
+    appVersion: COMPILED_APP_VERSION,
     deviceName: platform === 'android' ? 'AtlasSeal Android' : undefined
   })
 
@@ -349,7 +437,9 @@ export function createCapacitorAwarePlatformBridge(): PlatformBridge {
     ...base,
     platform,
     deviceName: 'AtlasSeal Android',
+    appVersion: COMPILED_APP_VERSION,
     lanSync,
+    updater: createNativeAndroidUpdater(base.updater),
     setStatusBarStyle: applyStatusBarStyle,
     gps: createCapacitorGpsRecorder(base.gps),
 

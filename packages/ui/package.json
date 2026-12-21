@@ -1,6 +1,6 @@
 {
   "name": "@atlas-seal/ui",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "type": "module",
   "main": "./src/index.ts",
@@ -10,9 +10,9 @@
     "./tokens.css": "./src/tokens.css"
   },
   "dependencies": {
-    "@atlas-seal/core": "1.0.0",
-    "@atlas-seal/storage": "1.0.0",
-    "@atlas-seal/sync": "1.0.0",
+    "@atlas-seal/core": "1.0.1",
+    "@atlas-seal/storage": "1.0.1",
+    "@atlas-seal/sync": "1.0.1",
     "jsqr": "^1.4.0",
     "qrcode": "^1.5.4",
     "tesseract.js": "^7.0.0",

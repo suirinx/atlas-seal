@@ -1,5 +1,4 @@
 export { AtlasSealApp, type AtlasSealAppProps } from './AtlasSealApp'
-export { WorkbenchApp, type WorkbenchAppProps } from './WorkbenchApp'
 
 export {
   AtlasProvider,
@@ -24,6 +23,7 @@ export {
   type PlatformGpsRecorder,
   type PlatformKind,
   type PlatformLanSync,
+  type PlatformUpdater,
   type WebPlatformBridgeOptions
 } from './platform/PlatformBridge'
 

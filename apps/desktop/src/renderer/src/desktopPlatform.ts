@@ -1,4 +1,11 @@
-import type { AtlasSealSnapshot } from '@atlas-seal/core'
+import type {
+  AtlasSealSnapshot,
+  UpdateArch,
+  UpdateCheckResult,
+  UpdateDownloadProgress,
+  UpdateDownloadResult,
+  WindowsInstallVariant
+} from '@atlas-seal/core'
 import type {
   AtlasSealDataStore,
   DataStoreLoadResult,
@@ -14,6 +21,8 @@ export type DesktopPlatform = 'windows' | 'macos'
 
 export interface DesktopSystemInfo {
   platform: DesktopPlatform
+  arch: UpdateArch
+  windowsVariant: WindowsInstallVariant
   deviceName: string
   appVersion: string
 }
@@ -36,6 +45,17 @@ export interface AtlasDesktopApi {
   saveBinaryFile: (filename: string, bytes: Uint8Array, mimeType?: string) => Promise<boolean>
   openBinaryFile: (accept?: string) => Promise<{ name: string; bytes: Uint8Array } | null>
   getSystemInfo: () => Promise<DesktopSystemInfo>
+  updater: {
+    check: () => Promise<UpdateCheckResult>
+    download: (opts: {
+      assetName: string
+      downloadUrl: string
+      expectedSha256: string
+    }) => Promise<UpdateDownloadResult>
+    cancel: () => Promise<boolean>
+    openRelease: (url: string) => Promise<void>
+    onProgress: (cb: (progress: UpdateDownloadProgress) => void) => () => void
+  }
   lanSync: {
     start: (opts: {
       direction: LanSyncDirection
@@ -80,15 +100,43 @@ export function createDesktopDataStore(): AtlasSealDataStore {
   }
 }
 
-export function createDesktopPlatformBridge(deviceName = 'AtlasSeal Desktop'): PlatformBridge {
+export function createDesktopPlatformBridge(
+  deviceName = 'AtlasSeal Desktop',
+  appVersion = '1.0.1'
+): PlatformBridge {
   return {
     platform: getApi().platform,
     deviceName,
+    appVersion,
     resolveAssetUrl: defaultResolveAssetUrl,
     readAssetBytes: (relPath) => getApi().readBundledAsset(relPath),
     ocrRecognizeMrz: (imageBytes) => getApi().recognizeMrz(imageBytes),
     saveBinaryFile: (filename, bytes, mimeType) => getApi().saveBinaryFile(filename, bytes, mimeType),
     openBinaryFile: (accept) => getApi().openBinaryFile(accept),
+    updater: {
+      canDirectDownload: true,
+      canDirectInstall: false,
+      checkForUpdates: () => getApi().updater.check(),
+      async downloadVerifiedAsset(asset, onProgress) {
+        if (!asset.sha256) {
+          throw new Error('UPDATE_SHA256_REQUIRED')
+        }
+        const unsubscribe = onProgress ? getApi().updater.onProgress(onProgress) : null
+        try {
+          return await getApi().updater.download({
+            assetName: asset.name,
+            downloadUrl: asset.downloadUrl,
+            expectedSha256: asset.sha256
+          })
+        } finally {
+          unsubscribe?.()
+        }
+      },
+      async cancelDownload() {
+        await getApi().updater.cancel()
+      },
+      openReleasePage: (url) => getApi().updater.openRelease(url)
+    },
     lanSync: {
       isServerSupported: true,
       startServer: (opts) => getApi().lanSync.start(opts),

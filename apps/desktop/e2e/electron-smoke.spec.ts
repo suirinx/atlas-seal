@@ -208,6 +208,9 @@ test.describe('AtlasSeal Desktop Built-Bundle E2E', () => {
 
         // Persist canary in profile -> SQLite
         await page.getByTestId('rail-nav-settings').click()
+        await expect(page.getByTestId('settings-updates-card')).toBeVisible()
+        await expect(page.getByTestId('settings-current-version')).toContainText(/^v\d+\.\d+\.\d+/)
+        await expect(page.getByTestId('settings-check-updates-btn')).toBeEnabled()
         const nameInput = page.getByTestId('settings-display-name-input')
         await nameInput.fill(`DesktopCanary-${CANARY_DIGITS}`)
         await page.getByTestId('settings-save-profile-btn').click()

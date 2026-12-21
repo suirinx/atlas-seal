@@ -508,6 +508,38 @@ test.describe('AtlasSeal Web Shell — Privacy Canary 8362517, Demo Sync Guard &
       await page.getByTestId('blindbox-parcel-btn').focus()
       await page.keyboard.press('Enter')
       await expect(page.getByTestId('blindbox-view')).toContainText(/JP|日本|Japan/)
+
+      // 6. Manual Update Checker: ZERO network calls before click; explicit click parses GitHub Release cleanly
+      let updateApiHits = 0
+      await page.route('https://api.github.com/repos/suirinx/atlas-seal/releases/latest', async (route) => {
+        updateApiHits += 1
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({
+            tag_name: 'v9.9.9',
+            name: 'AtlasSeal · 星篆 v9.9.9',
+            html_url: 'https://github.com/suirinx/atlas-seal/releases/tag/v9.9.9',
+            published_at: '2026-12-25T00:00:00Z',
+            body: '- Manual updater verification highlight',
+            assets: [
+              {
+                name: 'AtlasSeal-Setup-9.9.9.exe',
+                size: 120_000_000,
+                browser_download_url:
+                  'https://github.com/suirinx/atlas-seal/releases/download/v9.9.9/AtlasSeal-Setup-9.9.9.exe'
+              }
+            ]
+          })
+        })
+      })
+      await page.getByTestId('rail-nav-settings').click()
+      await expect(page.getByTestId('settings-updates-card')).toBeVisible()
+      expect(updateApiHits).toBe(0)
+      await page.getByTestId('settings-check-updates-btn').click()
+      await expect(page.getByTestId('settings-updates-available')).toBeVisible({ timeout: 10_000 })
+      await expect(page.getByTestId('settings-updates-available')).toContainText('v9.9.9')
+      expect(updateApiHits).toBe(1)
     } finally {
       fs.rmSync(tmpDir, { recursive: true, force: true })
     }

@@ -1,5 +1,12 @@
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron'
-import type { AtlasSealSnapshot } from '@atlas-seal/core'
+import type {
+  AtlasSealSnapshot,
+  UpdateArch,
+  UpdateCheckResult,
+  UpdateDownloadProgress,
+  UpdateDownloadResult,
+  WindowsInstallVariant
+} from '@atlas-seal/core'
 import type {
   DataStoreLoadResult,
   DataStoreSaveOptions,
@@ -13,6 +20,8 @@ export type DesktopPlatform = 'windows' | 'macos'
 
 export interface DesktopSystemInfo {
   platform: DesktopPlatform
+  arch: UpdateArch
+  windowsVariant: WindowsInstallVariant
   deviceName: string
   appVersion: string
 }
@@ -41,6 +50,17 @@ export interface AtlasDesktopApi {
   saveBinaryFile: (filename: string, bytes: Uint8Array, mimeType?: string) => Promise<boolean>
   openBinaryFile: (accept?: string) => Promise<{ name: string; bytes: Uint8Array } | null>
   getSystemInfo: () => Promise<DesktopSystemInfo>
+  updater: {
+    check: () => Promise<UpdateCheckResult>
+    download: (opts: {
+      assetName: string
+      downloadUrl: string
+      expectedSha256: string
+    }) => Promise<UpdateDownloadResult>
+    cancel: () => Promise<boolean>
+    openRelease: (url: string) => Promise<void>
+    onProgress: (cb: (progress: UpdateDownloadProgress) => void) => () => void
+  }
   lanSync: {
     start: (opts: DesktopLanStartOptions) => Promise<{ session: LanSyncSessionInfo; qrUri: string }>
     stop: () => Promise<void>
@@ -77,6 +97,23 @@ const lanSyncApi: AtlasDesktopApi['lanSync'] = Object.freeze({
   }
 })
 
+const updaterApi: AtlasDesktopApi['updater'] = Object.freeze({
+  check: () => ipcRenderer.invoke('atlas:updater:check'),
+  download: (opts: { assetName: string; downloadUrl: string; expectedSha256: string }) =>
+    ipcRenderer.invoke('atlas:updater:download', opts),
+  cancel: () => ipcRenderer.invoke('atlas:updater:cancel'),
+  openRelease: (url: string) => ipcRenderer.invoke('atlas:updater:openRelease', { url }),
+  onProgress: (cb: (progress: UpdateDownloadProgress) => void) => {
+    const listener = (_event: IpcRendererEvent, progress: UpdateDownloadProgress) => {
+      cb(progress)
+    }
+    ipcRenderer.on('atlas:updater:progress', listener)
+    return () => {
+      ipcRenderer.removeListener('atlas:updater:progress', listener)
+    }
+  }
+})
+
 const platform: DesktopPlatform = process.platform === 'darwin' ? 'macos' : 'windows'
 
 const atlasDesktopApi: AtlasDesktopApi = Object.freeze({
@@ -105,6 +142,7 @@ const atlasDesktopApi: AtlasDesktopApi = Object.freeze({
 
   getSystemInfo: () => ipcRenderer.invoke('atlas:system:info'),
 
+  updater: updaterApi,
   lanSync: lanSyncApi
 })
 

@@ -1,5 +1,7 @@
+import crypto from 'node:crypto'
+import { EventEmitter } from 'node:events'
 import fs from 'node:fs'
-import http from 'node:http'
+import http, { type ClientRequest, type IncomingMessage } from 'node:http'
 import os from 'node:os'
 import path from 'node:path'
 import zlib from 'node:zlib'
@@ -26,6 +28,14 @@ import {
   classifyStorageError,
   runStep0DatabaseProbe
 } from '../src/main/sqliteStore'
+import {
+  assertTrustedUpdateUrl,
+  checkForDesktopUpdates,
+  downloadAndVerifyFile,
+  resolveTrustedRedirectUrl,
+  verifySha256HexConstantTime,
+  type HttpsRequestFn
+} from '../src/main/updateChecker'
 
 function makeTempDir(prefix: string): string {
   return fs.mkdtempSync(path.join(os.tmpdir(), prefix))
@@ -499,6 +509,174 @@ test.describe('Desktop Main — Offline MRZ OCR Worker (.gz) & Packaging Pruner'
       }
     } finally {
       fs.rmSync(fakeOutDir, { recursive: true, force: true })
+    }
+  })
+})
+
+function createMockHttpsRequest(
+  routes: Record<string, { status: number; headers?: Record<string, string>; body?: Buffer | string }>
+): HttpsRequestFn {
+  return (url, _options, callback) => {
+    const req = new EventEmitter() as ClientRequest
+    req.destroy = ((err?: Error) => {
+      if (err) queueMicrotask(() => req.emit('error', err))
+      return req
+    }) as ClientRequest['destroy']
+    req.end = (() => {
+      const route = routes[url]
+      if (!route) {
+        queueMicrotask(() => req.emit('error', new Error(`MOCK_404:${url}`)))
+        return req
+      }
+      queueMicrotask(() => {
+        const res = new EventEmitter() as IncomingMessage
+        res.statusCode = route.status
+        res.headers = Object.fromEntries(
+          Object.entries(route.headers ?? {}).map(([k, v]) => [k.toLowerCase(), v])
+        )
+        res.complete = true
+        res.resume = () => res
+        res.pause = () => res
+        callback(res)
+        if (route.body !== undefined) {
+          const buf = Buffer.isBuffer(route.body) ? route.body : Buffer.from(route.body, 'utf8')
+          res.emit('data', buf)
+        }
+        res.emit('end')
+      })
+      return req
+    }) as ClientRequest['end']
+    return req
+  }
+}
+
+test.describe('Desktop Main — Manual Update Checker & SHA-256 Verified Download', () => {
+  test('enforces strict GitHub host allowlists, verifies SHA-256 on stream, and deletes tampered temp files', async () => {
+    // 1. URL & redirect guards
+    expect(() => assertTrustedUpdateUrl('http://api.github.com/repos/suirinx/atlas-seal/releases/latest', 'api')).toThrow(
+      /UPDATE_URL_REJECTED/
+    )
+    expect(() =>
+      resolveTrustedRedirectUrl(
+        'https://github.com/suirinx/atlas-seal/releases/download/v1.0.2/AtlasSeal-Setup-1.0.2.exe',
+        'https://evil.example.com/malicious.exe'
+      )
+    ).toThrow(/UPDATE_URL_REJECTED/)
+    expect(
+      resolveTrustedRedirectUrl(
+        'https://github.com/suirinx/atlas-seal/releases/download/v1.0.2/AtlasSeal-Setup-1.0.2.exe',
+        'https://objects.githubusercontent.com/github-production-release-asset/123?sig=ok'
+      )
+    ).toContain('objects.githubusercontent.com')
+
+    const installerBytes = Buffer.from('MZ-ATLASSEAL-VERIFIED-SETUP-BINARY-1.0.2', 'utf8')
+    const installerSha = crypto.createHash('sha256').update(installerBytes).digest('hex')
+    expect(verifySha256HexConstantTime(installerSha, installerSha.toUpperCase())).toBe(true)
+    expect(verifySha256HexConstantTime(installerSha, '0'.repeat(64))).toBe(false)
+
+    const releaseUrl = 'https://api.github.com/repos/suirinx/atlas-seal/releases/latest'
+    const sumsDownloadUrl = 'https://github.com/suirinx/atlas-seal/releases/download/v1.0.2/SHA256SUMS.txt'
+    const sumsRedirectUrl = 'https://objects.githubusercontent.com/atlas-seal/v1.0.2/SHA256SUMS.txt'
+    const exeDownloadUrl = 'https://github.com/suirinx/atlas-seal/releases/download/v1.0.2/AtlasSeal-Setup-1.0.2.exe'
+    const exeRedirectUrl = 'https://objects.githubusercontent.com/atlas-seal/v1.0.2/AtlasSeal-Setup-1.0.2.exe'
+
+    const mockReq = createMockHttpsRequest({
+      [releaseUrl]: {
+        status: 200,
+        body: JSON.stringify({
+          tag_name: 'v1.0.2',
+          name: 'AtlasSeal · 星篆 v1.0.2',
+          html_url: 'https://github.com/suirinx/atlas-seal/releases/tag/v1.0.2',
+          published_at: '2026-12-22T00:00:00Z',
+          body: '- Verified manual updater release note',
+          assets: [
+            { name: 'AtlasSeal-Setup-1.0.2.exe', size: installerBytes.length, browser_download_url: exeDownloadUrl },
+            { name: 'SHA256SUMS.txt', size: 120, browser_download_url: sumsDownloadUrl }
+          ]
+        })
+      },
+      [sumsDownloadUrl]: { status: 302, headers: { location: sumsRedirectUrl } },
+      [sumsRedirectUrl]: { status: 200, body: `${installerSha}  AtlasSeal-Setup-1.0.2.exe\n` },
+      [exeDownloadUrl]: { status: 302, headers: { location: exeRedirectUrl } },
+      [exeRedirectUrl]: {
+        status: 200,
+        headers: { 'content-length': String(installerBytes.length) },
+        body: installerBytes
+      }
+    })
+
+    // 2. Check for updates resolves version + SHA256SUMS.txt over redirect
+    const check = await checkForDesktopUpdates(
+      { currentVersion: '1.0.1', platform: 'windows', arch: 'x64', windowsVariant: 'setup' },
+      mockReq
+    )
+    expect(check.updateAvailable).toBe(true)
+    expect(check.latestVersion).toBe('1.0.2')
+    expect(check.recommendedAsset?.name).toBe('AtlasSeal-Setup-1.0.2.exe')
+    expect(check.recommendedAsset?.sha256).toBe(installerSha)
+
+    // 3. Verified download commits target file cleanly
+    const tmpDir = makeTempDir('atlas-updater-dl-')
+    try {
+      const destOk = path.join(tmpDir, 'AtlasSeal-Setup-1.0.2.exe')
+      const progressPhases: string[] = []
+      const dl = await downloadAndVerifyFile(
+        {
+          assetName: 'AtlasSeal-Setup-1.0.2.exe',
+          downloadUrl: exeDownloadUrl,
+          expectedSha256: installerSha,
+          destPath: destOk,
+          userAgent: 'AtlasSeal/1.0.1',
+          onProgress: (p) => progressPhases.push(p.phase)
+        },
+        mockReq
+      )
+      expect(dl.verified).toBe(true)
+      expect(dl.sha256).toBe(installerSha)
+      expect(fs.readFileSync(destOk)).toEqual(installerBytes)
+      expect(progressPhases).toContain('verifying')
+      expect(progressPhases).toContain('done')
+
+      // 4. SHA-256 mismatch rejects and deletes temp `.part` file without creating dest
+      const destBad = path.join(tmpDir, 'tampered.exe')
+      await expect(
+        downloadAndVerifyFile(
+          {
+            assetName: 'AtlasSeal-Setup-1.0.2.exe',
+            downloadUrl: exeDownloadUrl,
+            expectedSha256: '0'.repeat(64),
+            destPath: destBad,
+            userAgent: 'AtlasSeal/1.0.1'
+          },
+          mockReq
+        )
+      ).rejects.toThrow('UPDATE_SHA256_MISMATCH')
+      expect(fs.existsSync(destBad)).toBe(false)
+
+      // 5. Direct CDN URL without repo prefix rejected as initial download URL; encoded traversal rejected
+      await expect(
+        downloadAndVerifyFile(
+          {
+            assetName: 'AtlasSeal-Setup-1.0.2.exe',
+            downloadUrl: exeRedirectUrl,
+            expectedSha256: installerSha,
+            destPath: path.join(tmpDir, 'direct-cdn.exe'),
+            userAgent: 'AtlasSeal/1.0.1'
+          },
+          mockReq
+        )
+      ).rejects.toThrow(/UPDATE_URL_REJECTED/)
+      expect(() =>
+        assertTrustedUpdateUrl(
+          'https://github.com/suirinx/atlas-seal/releases/download/v1/%2e%2e%2fother.exe',
+          'initialDownload'
+        )
+      ).toThrow(/UPDATE_URL_REJECTED/)
+      // Allow async close handlers on Windows to settle before asserting zero `.part` orphans
+      await new Promise((r) => setTimeout(r, 40))
+      expect(fs.readdirSync(tmpDir)).toEqual(['AtlasSeal-Setup-1.0.2.exe'])
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true })
     }
   })
 })

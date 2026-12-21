@@ -1,6 +1,6 @@
 {
   "name": "@atlas-seal/sync",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "type": "module",
   "main": "./src/index.ts",
@@ -10,7 +10,7 @@
     "./node": "./src/node.ts"
   },
   "dependencies": {
-    "@atlas-seal/core": "1.0.0",
+    "@atlas-seal/core": "1.0.1",
     "fflate": "^0.8.4"
   }
 }

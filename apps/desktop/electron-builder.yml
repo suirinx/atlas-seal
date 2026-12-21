@@ -22,7 +22,6 @@ files:
   - '!node_modules/**/*.test.*'
   - '!node_modules/**/*.map'
   - 'out/**/*'
-  - 'resources/icon.ico'
   - 'resources/icon.png'
 mac:
   category: public.app-category.travel

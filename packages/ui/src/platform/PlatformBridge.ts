@@ -1,3 +1,9 @@
+import type {
+  ReleaseAssetInfo,
+  UpdateCheckResult,
+  UpdateDownloadProgress,
+  UpdateDownloadResult
+} from '@atlas-seal/core'
 import type { LanSyncSessionInfo } from '@atlas-seal/sync'
 
 export type PlatformKind = 'windows' | 'macos' | 'android' | 'web'
@@ -38,15 +44,33 @@ export interface PlatformLanSync {
   pushToUri(qrUri: string, bytes: Uint8Array): Promise<void>
 }
 
+/** Manual, user-initiated GitHub Release update checker & SHA-256 verified installer downloader. */
+export interface PlatformUpdater {
+  canDirectDownload: boolean
+  canDirectInstall?: boolean
+  checkForUpdates(): Promise<UpdateCheckResult>
+  downloadVerifiedAsset?(
+    asset: ReleaseAssetInfo,
+    onProgress?: (progress: UpdateDownloadProgress) => void
+  ): Promise<UpdateDownloadResult>
+  cancelDownload?(): Promise<void>
+  installDownloadedAsset?(
+    assetName: string
+  ): Promise<{ status: 'launched' | 'needs_permission' | 'shared' }>
+  openReleasePage(url: string): Promise<void>
+}
+
 export interface PlatformBridge {
   platform: PlatformKind
   deviceName: string
+  appVersion?: string
   saveBinaryFile(filename: string, bytes: Uint8Array, mimeType: string): Promise<boolean>
   openBinaryFile(accept: string): Promise<{ name: string; bytes: Uint8Array } | null>
   shareBinaryFile?(filename: string, bytes: Uint8Array, mimeType: string, title?: string): Promise<boolean>
   vibrate?(style: HapticStyle): void
   gps?: PlatformGpsRecorder
   lanSync?: PlatformLanSync
+  updater?: PlatformUpdater
   /** Resolves a bundled offline asset (e.g. `assets/must-visit/cn-001.webp`, `geo/world-110m.json`). */
   resolveAssetUrl(relPath: string): string
   /**
@@ -141,7 +165,61 @@ function createWebGpsRecorder(): PlatformGpsRecorder {
 export interface WebPlatformBridgeOptions {
   platform?: PlatformKind
   deviceName?: string
+  appVersion?: string
   resolveAssetUrl?: (relPath: string) => string
+}
+
+function createWebManualUpdater(appVersion: string): PlatformUpdater {
+  return {
+    canDirectDownload: false,
+    async checkForUpdates() {
+      const { GITHUB_LATEST_RELEASE_API_URL, parseGitHubReleasePayload } = await import(
+        '@atlas-seal/core/updater'
+      )
+      const controller = typeof AbortController !== 'undefined' ? new AbortController() : null
+      const timer = controller ? setTimeout(() => controller.abort(), 15_000) : null
+      let rawJson: unknown
+      try {
+        const res = await fetch(GITHUB_LATEST_RELEASE_API_URL, {
+          method: 'GET',
+          headers: {
+            Accept: 'application/vnd.github+json'
+          },
+          ...(controller ? { signal: controller.signal } : {})
+        })
+        if (res.status === 403 || res.status === 429) {
+          throw new Error(`UPDATE_RATE_LIMITED:${res.status}`)
+        }
+        if (!res.ok) {
+          throw new Error(`UPDATE_HTTP_${res.status}`)
+        }
+        rawJson = await res.json()
+      } catch (err) {
+        if (err instanceof Error && err.name === 'AbortError') {
+          throw new Error('UPDATE_TIMEOUT')
+        }
+        throw err
+      } finally {
+        if (timer) clearTimeout(timer)
+      }
+      // Web browsers cannot fetch SHA256SUMS.txt cross-origin from objects.githubusercontent.com due to CORS;
+      // direct download is disabled on Web, so users inspect the verified GitHub Release page directly.
+      return parseGitHubReleasePayload(rawJson, null, {
+        currentVersion: appVersion,
+        platform: 'web',
+        arch: 'universal'
+      })
+    },
+    async openReleasePage(url: string) {
+      const { isTrustedGitHubReleaseUrl } = await import('@atlas-seal/core/updater')
+      if (!isTrustedGitHubReleaseUrl(url)) {
+        throw new Error('UPDATE_URL_REJECTED')
+      }
+      if (typeof window !== 'undefined') {
+        window.open(url, '_blank', 'noopener,noreferrer')
+      }
+    }
+  }
 }
 
 /**
@@ -152,11 +230,14 @@ export interface WebPlatformBridgeOptions {
  */
 export function createWebPlatformBridge(options: WebPlatformBridgeOptions = {}): PlatformBridge {
   const resolveAssetUrl = options.resolveAssetUrl ?? defaultResolveAssetUrl
+  const appVersion = options.appVersion ?? '1.0.1'
 
   return {
     platform: options.platform ?? 'web',
     deviceName: options.deviceName ?? detectWebDeviceName(),
+    appVersion,
     resolveAssetUrl,
+    updater: createWebManualUpdater(appVersion),
 
     async readAssetBytes(relPath) {
       const url = resolveAssetUrl(relPath)
